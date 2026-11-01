@@ -1,3 +1,4 @@
+// Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md.
 use lightcraft_develop::{DevelopSettings, controls};
 use lightcraft_raster::Rgb32f;
 
@@ -838,5 +839,21 @@ fn sliver_crops_render_quickly_with_wide_stages_on() {
         let r = render(&src, &SourceInfo::default(), &s, &RenderRequest::fit(280, 180));
         assert!(t.elapsed().as_secs_f64() < 20.0, "{rect:?}: {:?}", t.elapsed());
         assert!(r.image.width >= 1 && r.image.height >= 1, "{rect:?}");
+    }
+}
+
+/// A crop of no width used to give grain NaN coordinates (and NaN pixels); the render stays finite.
+#[test]
+fn zero_width_crop_with_grain_renders_finite_pixels() {
+    let mut s = DevelopSettings::default();
+    s.grain.amount = 60.0;
+    s.crop.geometry.rect = lightcraft_geom::Rect::new(0.5, 0.1, 0.5, 0.9);
+    let mut req = RenderRequest::fit(240, 240);
+    req.depth = crate::OutputDepth::F32Linear;
+    for advanced in [false, true] {
+        s.grain.advanced = advanced;
+        let r = render(&scene(), &SourceInfo::default(), &s, &req);
+        let crate::DeepSamples::F32(v) = r.deep.unwrap().samples else { panic!("expected float output") };
+        assert!(v.iter().all(|x| x.is_finite()), "non-finite sample in a zero-width crop with grain (advanced={advanced})");
     }
 }

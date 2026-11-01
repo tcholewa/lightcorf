@@ -3,7 +3,7 @@
 
 > **Core Image branch (2026-10-22):** macOS offers Apple Core Image (default) or LightCraft Native in Settings → Performance after restart. Existing Rust camera-coverage figures describe Native processing; native camera results and capability limits are tracked in [Core Image RAW](coreimage-raw.md). No new parity claim is made by substituting the backend.
 
-> **Last reviewed:** 2026-10-10 · **Last updated:** 2026-10-30 · **Change:** minor (SYNC.4: integrate upstream 0.15.0; preserve fork behavior and update module references) · **Target:** Adobe Lightroom Classic 15.5 / Lightroom 9.6
+> **Last reviewed:** 2026-10-10 · **Last updated:** 2026-11-02 · **Change:** minor (SYNC.5: integrate upstream 0.17.0; retain RAW worker and import-look persistence) · **Target:** Adobe Lightroom Classic 15.5 / Lightroom 9.6
 
 How LightCraft is built today. The longer design document (`plan/architecture.md`) is local-only
 (`plan/` is gitignored); this page is the committed, current summary. Sizes are Rust lines counted
@@ -27,7 +27,7 @@ L5 depends on egui, eframe, winit or rfd, and that each crate only uses lower la
 The fork adds L1 `raw-backend` (safe worker protocol/client) and `raw-coreimage` (isolated
 Apple FFI), with `apps/raw-worker` as the supervised executable. The engine selects a processor
 once per process and carries its provenance through catalog metadata, smart previews and caches.
-Engine, UI and desktop modules follow the upstream 0.15.0 split; the interface uses egui 0.37.
+Engine, UI and desktop modules follow the upstream 0.17.0 organization; the interface uses egui 0.37.
 
 ## Data model
 
@@ -95,6 +95,7 @@ the `lightcraft-gpu` tests once per backend with a hardware adapter (`LIGHTCRAFT
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-11-02 | minor | SYNC.5: upstream 0.17.0; retain RAW processor provenance and stored import looks through import, export and catalog validation; cache version 73 |
 | 2026-10-30 | minor | SYNC.4: upstream `445dd310` (0.15.0), egui 0.37 and reorganized modules; retain Core Image/Native switching, ORF, advanced grain, Tri-X and sharpening 15; source-only fork updates; readiness not reassessed |
 | 2026-10-22 | minor | CI.5: macOS RAW processor selection after restart; preserve edits/reset defaults and isolate caches; coverage and readiness counts unchanged |
 | 2026-10-21 | minor | CI.1: document experimental macOS Core Image backend and sensor-tool limitations; Rust coverage is scoped to other platforms |

@@ -1,7 +1,7 @@
 <!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # Lightcraft BW Core Image (experimental macOS branch)
 
-Last updated: 2026-10-31. Task: SYNC.4 / INSTALL.1. Branch: `lightcorf`.
+Last updated: 2026-11-02. Task: SYNC.5. Branch: `lightcorf`.
 
 This branch defaults to Apple's CIRAWFilter (macOS 12+) and offers LightCraft Native (Rust) in
 Settings → Performance → RAW processing.
@@ -95,7 +95,21 @@ include recipe, decoder and OS build. On an OS/recipe change RAW records are re-
 previously supported records; settings/history are kept. Reopening an old library in this branch can
 change its RAW appearance: use the isolated library, not the existing BW library.
 
-## Upstream 0.15.0 integration
+## Upstream 0.17.0 integration
+
+SYNC.5 integrates upstream main `5a09d075` (2026-11-01), 693 commits after the 0.15.0 baseline.
+Core Image/Native selection, ORF/ORI decoding, Tri-X, advanced grain and fresh-import sharpening 15
+are retained. Upstream's reusable import probes, larger import-review previews, output-size guards,
+export source oversampling and smart-album loop validation coexist with backend provenance and
+stored import looks. Export checks size before refreshing RAW metadata. Both grain modes skip
+invalid geometry; the legacy grain hash wraps neighboring cells safely even at extreme finite
+coordinates (synthetic overflow regression). Render cache version 73 invalidates output from either parent; smart-preview
+encoding remains 4 and catalog format remains 10. The fork still has no binary update feed.
+
+Build inputs remain Rust 1.95, the pinned lockfile, HEIF and craft-fonts `b076417b`.
+The local build and scratch-library acceptance record is in [local deployment](local-deployment.md).
+
+## Previous 0.15.0 integration
 
 SYNC.4 integrates upstream main `445dd310` (2026-10-30). The RAW hooks, sensor capability
 guards, preview provenance and import defaults now live in upstream's smaller engine modules.
@@ -230,6 +244,7 @@ The verified installation, independent defaults and preserved BW files are recor
 
 | Date | Task | Change |
 |---|---|---|
+| 2026-11-02 | SYNC.5 | Upstream 0.17.0 with processor provenance, import looks, ORF and grain retained; cache version 73 |
 | 2026-10-31 | INSTALL.1 | Install verified 0.15.0 over 0.11.0; installed processor-restart acceptance, stage/export equality, preserved data and rollback copies |
 | 2026-10-30 | SYNC.4 | Upstream 0.15.0/egui 0.37 integration, moved module hooks, cache version 72, fork-only update guidance and verified staged release |
 | 2026-10-22 | CI.5 | Restart-only processor preference, metadata/cache isolation, preserved edits/reset defaults and native sharpening 15 |

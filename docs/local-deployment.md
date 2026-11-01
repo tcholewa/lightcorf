@@ -1,7 +1,37 @@
 <!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # Local macOS installations
 
-> **Last updated:** 2026-10-31 · **Change:** minor (INSTALL.1: replace installed 0.11.0 with verified 0.15.0)
+> **Last updated:** 2026-11-02 · **Change:** minor (SYNC.5: integrate upstream 0.17.0 and prepare the local Lightcorf build)
+
+## SYNC.5 — source update (2026-11-02)
+
+Upstream main `5a09d075306291a1522d5e8bb0710774f3733594` (0.17.0), 693 commits after
+`445dd310`, is integrated on `lightcorf`. The pre-update source is retained at
+`backup/lightcorf-before-update-20261101` (`d6aff450`). All prior fork history is preserved.
+
+Core Image/Native processor selection, backend-specific previews, ORF/ORI sensor decoding,
+Tri-X, advanced grain and sharpening 15 for fresh macOS RAW imports are retained. The merge
+combines upstream's import-probe reuse and larger import previews, export-size validation and
+source oversampling with the fork's metadata refresh and saved import looks. The new smart-album
+loop validation recognizes those import looks; both grain modes handle degenerate geometry.
+A synthetic regression also covers overflow in the upstream legacy grain hash at extreme finite
+coordinates; neighboring hash cells now use wrapping arithmetic.
+The RAF corpus regression now expects Kelvin on X-T2/X-T20, matching upstream's new file-local
+Illuminant A/D65 neutral-pair support; legacy relative-scale edits stay covered.
+Render cache version 73 invalidates either parent's thumbnails. Catalog format 10 and smart-preview
+encoding 4 remain unchanged. Help still directs source builds to Lightcorf.
+
+The local ARM64 build uses Rust 1.95, pinned Cargo.lock, HEIF and craft-fonts `b076417b`.
+Evidence is kept in `target/upstream-sync-20261101/`; tests use an isolated library and settings.
+The owner's camera acceptance scope is Olympus/OM System ORF and iPhone RAW/ProRAW.
+The installed 0.15.0 app and existing photo libraries retain their current locations and identity.
+
+All eight `cargo +1.95.0 xtask ci` gates passed with Metal active and 22 explicit optional
+corpus/model/font/OOM skips. All 23 ORF sensor references matched; iPhone ProRAW and the pinned
+iPhone XS DNG checks ran. The degenerate/extreme grain regressions passed. Packaging identity,
+workflow YAML, WiX XML, RAW coverage and parity-reference checks passed. The preservation check
+still matches all 2,893 installed-app/personal-data/sample/plan hashes.
+
 
 ## INSTALL.1 — current Lightcorf installation (2026-10-31)
 
@@ -396,6 +426,7 @@ is explicitly requested. The everyday app needs no restoration.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-11-02 | minor | SYNC.5: upstream 0.17.0 source integration with fork RAW processors, ORF/ORI, Tri-X, advanced grain, sharpening defaults and identity retained |
 | 2026-10-31 | minor | INSTALL.1: replace 0.11.0 with verified 0.15.0, preserve bundle/data identity and rollback snapshots, verify installed native acceptance and unchanged personal files |
 | 2026-10-30 | minor | SYNC.4: upstream 0.15.0 integration, green source CI, signed ARM64 bundle/archive, native processor-restart acceptance and rollback preparation; installed app remains 0.11.0 |
 | 2026-10-23 | minor | CLEAN.1: remove debug/release/cross-target caches, staged package binaries and temporary caches; retain installed software, data and verification evidence |
