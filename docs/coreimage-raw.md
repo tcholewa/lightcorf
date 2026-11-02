@@ -1,7 +1,7 @@
 <!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # Lightcraft BW Core Image (experimental macOS branch)
 
-Last updated: 2026-11-02. Task: SYNC.5. Branch: `lightcorf`.
+Last updated: 2026-11-02. Task: SYNC.5 / INSTALL.2. Branch: `lightcorf`.
 
 This branch defaults to Apple's CIRAWFilter (macOS 12+) and offers LightCraft Native (Rust) in
 Settings → Performance → RAW processing.
@@ -115,8 +115,10 @@ Both processors develop and export all seven without preview-only fallback. Edit
 versions, virtual copies, Tri-X and Reset 15 survive the processor round trip; all seven Core Image
 JPEGs and the primary PNG are byte-identical on return. Metal is active without fallback and
 screenshots were inspected. This checks these files, not every iPhone or equal processor appearance.
-The installed 0.15.0 app and personal libraries remain unchanged. The bundle/archive paths,
-SHA-256 and timing samples are in the deployment record.
+INSTALL.2 replaced the installed 0.15.0 app with this verified 0.17.0 build on 2026-11-02.
+Installed ORF/iPhone acceptance passed and all 24 exports match staged acceptance byte-for-byte;
+personal data remains unchanged. The previous app and fresh library/settings backups are retained.
+Bundle/archive paths, SHA-256, rollback and timing samples are in the deployment record.
 
 ## Previous 0.15.0 integration
 
@@ -253,6 +255,7 @@ The verified installation, independent defaults and preserved BW files are recor
 
 | Date | Task | Change |
 |---|---|---|
+| 2026-11-02 | INSTALL.2 | Install verified 0.17.0 over 0.15.0; installed ORF/iPhone processor-restart acceptance, matching staged exports and preserved data/rollback copies |
 | 2026-11-02 | SYNC.5 | Upstream 0.17.0 with processor provenance, import looks, ORF and grain retained; cache version 73; signed ARM64 build and ORF/iPhone native restart acceptance |
 | 2026-10-31 | INSTALL.1 | Install verified 0.15.0 over 0.11.0; installed processor-restart acceptance, stage/export equality, preserved data and rollback copies |
 | 2026-10-30 | SYNC.4 | Upstream 0.15.0/egui 0.37 integration, moved module hooks, cache version 72, fork-only update guidance and verified staged release |

@@ -1,9 +1,37 @@
 <!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # Local macOS installations
 
-> **Last updated:** 2026-11-02 · **Change:** minor (SYNC.5: upstream 0.17.0 and verified local ORF/iPhone build)
+> **Last updated:** 2026-11-02 · **Change:** minor (INSTALL.2: replace installed 0.15.0 with verified 0.17.0)
+
+## INSTALL.2 — current Lightcorf installation (2026-11-02)
+
+**Lightcorf 0.17.0**, source `4c9ba7bc5a17c2fd68b782271ab3ae970162685f`, is installed at
+`~/Applications/Lightcorf.app`, replacing 0.15.0. Its 24 files match the prepared ARM64 HEIF/fonts
+bundle. The app and RAW helper pass strict ad-hoc signature checks; macOS application registration
+was refreshed. Bundle ID remains `com.diffico.lightcraft.bw.coreimage`.
+
+The original 0.15.0 bundle is retained intact, with verified hashes and signature, at
+`target/install-lightcorf-20261102/backups/Lightcorf-0.15.0.app-backup`. The same directory holds
+fresh, verified snapshots of the active library, settings and macOS preferences taken before
+replacement. The library and configuration keep their existing `LightCraft BW Core Image` paths.
+All 2,871 personal-data/sample/plan hashes match after installation and testing, including the
+pinned iPhone DNGs. Personal libraries were not opened; existing CLI installations are unchanged.
+
+Installed acceptance passed five supplied Olympus/OM ORFs, iPhone XS RAW DNG and iPhone 12 Pro
+ProRAW through Core Image → Native → Core Image. Imports, Tri-X, sharpening 15 and explicit 45,
+Reset/undo, virtual copies, history/versions and processor selection/cancellation pass. All 24
+JPEG/PNG exports are byte-identical to staged acceptance. No file falls back to a preview.
+About, photo and processor-settings screenshots were inspected; Metal stayed active without
+fallback, with no queued render work or headless screenshot fallback. The final Core Image
+render was 31.1 ms / UI update 2.22 ms; Native was 24.4 ms / 3.30 ms (acceptance samples,
+not a controlled benchmark). The test app is closed and the installation is ready for normal use.
+Evidence and installation manifest: `target/install-lightcorf-20261102/`.
+All eight `cargo +1.95.0 xtask ci` gates passed for this installation record (22 explicit optional
+corpus/model/font/OOM skips); the post-CI preservation check still matches all 2,871 files.
 
 ## SYNC.5 — source update (2026-11-02)
+
+Preparation record; INSTALL.2 above records the subsequent installed-copy replacement.
 
 Upstream main `5a09d075306291a1522d5e8bb0710774f3733594` (0.17.0), 693 commits after
 `445dd310`, is integrated on `lightcorf`. The pre-update source is retained at
@@ -64,6 +92,8 @@ personal libraries/settings, samples and saved AI plan are unchanged. This task 
 the 0.17.0 app; the installation record below still describes the installed copy.
 
 ## INSTALL.1 — current Lightcorf installation (2026-10-31)
+
+Historical installation record; superseded by INSTALL.2 above.
 
 **Lightcorf 0.15.0**, source `6f303fadd54aac7c0b0e3317ae2d5dc50b51a13d`, is installed at
 `~/Applications/Lightcorf.app`, replacing 0.11.0. This is the ARM64 HEIF/fonts build prepared
@@ -456,6 +486,7 @@ is explicitly requested. The everyday app needs no restoration.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-11-02 | minor | INSTALL.2: replace 0.15.0 with verified 0.17.0, preserve data and rollback copies, verify installed ORF/iPhone acceptance and byte-identical staged exports |
 | 2026-11-02 | minor | SYNC.5: upstream 0.17.0 integration, signed ARM64 HEIF/fonts build and verified ORF/iPhone RAW/ProRAW processor-restart acceptance; installed 0.15.0 retained |
 | 2026-10-31 | minor | INSTALL.1: replace 0.11.0 with verified 0.15.0, preserve bundle/data identity and rollback snapshots, verify installed native acceptance and unchanged personal files |
 | 2026-10-30 | minor | SYNC.4: upstream 0.15.0 integration, green source CI, signed ARM64 bundle/archive, native processor-restart acceptance and rollback preparation; installed app remains 0.11.0 |
