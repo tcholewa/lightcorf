@@ -1,7 +1,7 @@
 <!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # Local macOS installations
 
-> **Last updated:** 2026-11-02 · **Change:** minor (SYNC.5: integrate upstream 0.17.0 and prepare the local Lightcorf build)
+> **Last updated:** 2026-11-02 · **Change:** minor (SYNC.5: upstream 0.17.0 and verified local ORF/iPhone build)
 
 ## SYNC.5 — source update (2026-11-02)
 
@@ -32,6 +32,36 @@ iPhone XS DNG checks ran. The degenerate/extreme grain regressions passed. Packa
 workflow YAML, WiX XML, RAW coverage and parity-reference checks passed. The preservation check
 still matches all 2,893 installed-app/personal-data/sample/plan hashes.
 
+### Verified 0.17.0 ARM64 build
+
+The app was built from source `4c9ba7bc5a17c2fd68b782271ab3ae970162685f`, with HEIF and the
+pinned fonts. The app and supervised RAW helper pass strict ad-hoc signature checks. All 24
+bundle files match the archive; the CLI reports 0.17.0. This is a local Mac build, not a notarized
+binary release. Bundle ID remains `com.diffico.lightcraft.bw.coreimage`.
+
+| Artifact | Location |
+|---|---|
+| Ready app | `target/macos-package/Lightcorf.app` |
+| Verified archive | `target/upstream-sync-20261101/Lightcorf-0.17.0-arm64.zip` |
+| Build, signatures, hashes and acceptance evidence | `target/upstream-sync-20261101/` |
+
+The archive SHA-256 is `2195c13d89ed68f34219dbefdd894bb64821ba997be0e26471df913be84c4407`.
+
+Staged native acceptance uses five supplied Olympus/OM ORFs plus the pinned CC0 iPhone XS
+RAW DNG and iPhone 12 Pro ProRAW. All seven develop and export with both processors, without
+preview-only fallbacks. Core Image → Native → Core Image preserves edits, history, saved versions,
+virtual copies, Tri-X, sharpening 15 and explicit sharpening 45; Reset/undo and pending processor
+selection/cancellation pass. All 24 JPEG/PNG exports succeed; the seven Core Image JPEGs and
+primary PNG are byte-identical after the round trip. Processor appearance can differ; this does
+not establish equal rendering or general qualification of other iPhone models.
+
+Photo, Settings, About and update-guidance screenshots, and both iPhone exports, were inspected.
+Metal remained active without fallback, no render work remained queued, and captures did not fall
+back to headless. The final Core Image render was 30.0 ms / UI update 2.30 ms; Native was
+29.4 ms / 2.70 ms. These are acceptance samples, not a controlled benchmark comparison.
+The test app is closed. All 2,893 preservation hashes still match; the installed 0.15.0 app,
+personal libraries/settings, samples and saved AI plan are unchanged. This task builds and stages
+the 0.17.0 app; the installation record below still describes the installed copy.
 
 ## INSTALL.1 — current Lightcorf installation (2026-10-31)
 
@@ -426,7 +456,7 @@ is explicitly requested. The everyday app needs no restoration.
 
 | Date | Change | Summary |
 |---|---|---|
-| 2026-11-02 | minor | SYNC.5: upstream 0.17.0 source integration with fork RAW processors, ORF/ORI, Tri-X, advanced grain, sharpening defaults and identity retained |
+| 2026-11-02 | minor | SYNC.5: upstream 0.17.0 integration, signed ARM64 HEIF/fonts build and verified ORF/iPhone RAW/ProRAW processor-restart acceptance; installed 0.15.0 retained |
 | 2026-10-31 | minor | INSTALL.1: replace 0.11.0 with verified 0.15.0, preserve bundle/data identity and rollback snapshots, verify installed native acceptance and unchanged personal files |
 | 2026-10-30 | minor | SYNC.4: upstream 0.15.0 integration, green source CI, signed ARM64 bundle/archive, native processor-restart acceptance and rollback preparation; installed app remains 0.11.0 |
 | 2026-10-23 | minor | CLEAN.1: remove debug/release/cross-target caches, staged package binaries and temporary caches; retain installed software, data and verification evidence |

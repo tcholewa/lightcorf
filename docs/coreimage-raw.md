@@ -109,6 +109,15 @@ encoding remains 4 and catalog format remains 10. The fork still has no binary u
 Build inputs remain Rust 1.95, the pinned lockfile, HEIF and craft-fonts `b076417b`.
 The local build and scratch-library acceptance record is in [local deployment](local-deployment.md).
 
+The 0.17.0 ARM64 bundle from `4c9ba7bc` passes strict app/helper signatures and native acceptance
+on five supplied Olympus/OM ORFs, a pinned iPhone XS RAW DNG and iPhone 12 Pro ProRAW.
+Both processors develop and export all seven without preview-only fallback. Edits, history,
+versions, virtual copies, Tri-X and Reset 15 survive the processor round trip; all seven Core Image
+JPEGs and the primary PNG are byte-identical on return. Metal is active without fallback and
+screenshots were inspected. This checks these files, not every iPhone or equal processor appearance.
+The installed 0.15.0 app and personal libraries remain unchanged. The bundle/archive paths,
+SHA-256 and timing samples are in the deployment record.
+
 ## Previous 0.15.0 integration
 
 SYNC.4 integrates upstream main `445dd310` (2026-10-30). The RAW hooks, sensor capability
@@ -244,7 +253,7 @@ The verified installation, independent defaults and preserved BW files are recor
 
 | Date | Task | Change |
 |---|---|---|
-| 2026-11-02 | SYNC.5 | Upstream 0.17.0 with processor provenance, import looks, ORF and grain retained; cache version 73 |
+| 2026-11-02 | SYNC.5 | Upstream 0.17.0 with processor provenance, import looks, ORF and grain retained; cache version 73; signed ARM64 build and ORF/iPhone native restart acceptance |
 | 2026-10-31 | INSTALL.1 | Install verified 0.15.0 over 0.11.0; installed processor-restart acceptance, stage/export equality, preserved data and rollback copies |
 | 2026-10-30 | SYNC.4 | Upstream 0.15.0/egui 0.37 integration, moved module hooks, cache version 72, fork-only update guidance and verified staged release |
 | 2026-10-22 | CI.5 | Restart-only processor preference, metadata/cache isolation, preserved edits/reset defaults and native sharpening 15 |
