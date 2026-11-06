@@ -209,7 +209,7 @@ mod tests {
         let win = PixelWindow { x: 231, y: 193, w: 177, h: 109 };
         for depth in [OutputDepth::U16, OutputDepth::F32Linear, OutputDepth::F32Hdr] {
             let req = RenderRequest { depth, space: OutputSpace::Rec2020, ..RenderRequest::fit(1920, 1280) };
-            let full = render(&src, &info, &s, &req).deep.unwrap().crop(win);
+            let full = render(&src, &info, &s, &req).deep.unwrap().crop_window(win);
             let part = render(&src, &info, &s, &RenderRequest { window: Some(win), ..req }).deep.unwrap();
             assert_eq!((part.width, part.height), (win.w, win.h));
             match (&full.samples, &part.samples) {

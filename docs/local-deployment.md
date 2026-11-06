@@ -1,9 +1,43 @@
 <!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # Local macOS installations
 
-> **Last updated:** 2026-11-02 · **Change:** minor (INSTALL.2: replace installed 0.15.0 with verified 0.17.0)
+> **Last updated:** 2026-11-06
 
-## INSTALL.2 — current Lightcorf installation (2026-11-02)
+## SYNC.6 — source update (2026-11-06)
+
+Upstream main `a941d706c33011bce35fa6eaf55ba96e8bca30ef` (workspace 0.18.0), 296 commits
+after `5a09d075`, is integrated on `lightcorf`. The recovery branch is
+`backup/lightcorf-before-update-20261106` at `439b586d`. Prior history is retained.
+
+The merge preserves Core Image/Native switching, metadata and import Reset baselines, backend
+cache isolation, the fork's exact-reference ORF decoder, ORI discovery, Tri-X, advanced grain and
+sharpening 15. Upstream sharpening, process versions, shared mask grids, asynchronous catalog
+writes, preview preparation and import/export fixes are retained. The combined catalog format is
+13 (upstream 12, previous fork 10); the render cache is 77 and smart-preview encoding remains 4.
+Regressions cover old fork catalog upgrades and their Reset baselines and legacy mask space.
+Incoming sensor hot-pixel removal and imported DCP selection are gated in Core Image mode;
+new Apple imports leave hot-pixel removal off, while Native behavior and stored edits are retained.
+Ordered 8-bit dithering applies from process V3, preserving the original V1/V2 render hashes on
+CPU and GPU. The lens-alignment corpus test uses its original V2 output, avoiding dither noise
+in the detail comparison. CR3 header assertions allow the new sample-derived baseline EV
+correction while keeping other metadata and exact sensor hashes checked. The web wire-format
+test compares the CPU worker with the CPU engine, avoiding Metal rounding at dither thresholds.
+The upstream header-style lint accepts valid Last updated dates required by this fork; change notes
+live in revision history, and command/control/path and duplicate-gap checks remain enforced.
+
+Manual app acceptance remains limited to five supplied Olympus/OM ORFs, pinned iPhone XS RAW
+DNG and iPhone 12 Pro ProRAW. Full project CI still runs. Evidence and preservation hashes are
+kept in `target/upstream-sync-20261106/`; the saved AI inpainting plan stays deferred.
+All nine `cargo +1.95.0 xtask ci` gates passed, including HEIF and crate-root checks;
+31 explicit optional skips (20 corpus, 2 fonts, 1 gpu, 8 model). The ORF sensor references, both pinned
+iPhone regressions, catalog-format upgrade, legacy golden renders and Metal equivalence pass.
+Packaging identity, workflow YAML/WiX parsing, RAW coverage and parity-reference checks pass.
+All 2,926 initial installed-app/personal-data/sample/plan hashes still match.
+
+The usual pipeline builds ARM64 with HEIF and pinned craft-fonts `b076417b`, verifies the staged
+app, then replaces the installed copy with fresh personal-data backups and a verified rollback.
+
+## INSTALL.2 — Lightcorf installation (2026-11-02)
 
 **Lightcorf 0.17.0**, source `4c9ba7bc5a17c2fd68b782271ab3ae970162685f`, is installed at
 `~/Applications/Lightcorf.app`, replacing 0.15.0. Its 24 files match the prepared ARM64 HEIF/fonts

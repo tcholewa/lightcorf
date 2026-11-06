@@ -17,3 +17,5 @@ plan/
 
 # Personal RAW acceptance samples (never redistribute).
 /_orfs/
+# Python tools import their public operator family.
+__pycache__/

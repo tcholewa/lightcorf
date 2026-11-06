@@ -23,8 +23,17 @@ fn coreimage_sensor_tools_fail_without_opening_setup_or_changing_settings() {
         let error = app.run(command, json!({"id":id.0,"ids":[id.0],"enabled":true})).unwrap_err();
         assert!(error.contains("Core Image"), "{command}: {error}");
         assert_eq!(app.session.develop_of(id).unwrap(), before);
-        assert!(!crate::model_setup::denoise_requested(&app, id));
+        assert!(!app.session.develop_of(id).unwrap().enhance.denoise_enabled());
         assert!(app.ui.dialog.is_none());
+    }
+    for (command, params) in [
+        ("develop.merge", json!({"settings":{"detail":{"nr_outliers":true}}})),
+        ("develop.merge", json!({"settings":{"profile":{"id":"dcp:sensor-profile"}}})),
+        ("develop.profile", json!({"id":"dcp:sensor-profile"})),
+    ] {
+        let error = app.run(command, params).unwrap_err();
+        assert!(error.contains("Core Image"), "{command}: {error}");
+        assert_eq!(app.session.develop_of(id).unwrap(), before);
     }
     assert!(matches!(app.session.denoise_photo_state(id), lightcraft_engine::denoise::PhotoState::Failed { unsupported: true, .. }));
 }

@@ -7,7 +7,7 @@ use lightcraft_raster::{
 };
 use lightcraft_raw_backend::{BackendError, Decoded, Info, Operation};
 
-pub const SENSOR_UNAVAILABLE: &str = "The active Core Image processor receives developed RGB, not sensor samples. AI RAW denoise, sensor-DNG conversion and camera calibration are unavailable; RGB editing and ordinary exports remain available.";
+pub const SENSOR_UNAVAILABLE: &str = "The active Core Image processor receives developed RGB, not sensor samples. AI RAW denoise, Remove Hot Pixels, sensor-DNG conversion and imported camera profiles are unavailable; RGB editing and ordinary exports remain available.";
 /// Product identity is independent of the selected decoder.
 pub const fn coreimage_edition() -> bool {
     cfg!(all(target_os = "macos", not(test)))

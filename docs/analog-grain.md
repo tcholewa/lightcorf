@@ -1,7 +1,7 @@
 <!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # ISO-inspired grain
 
-> **Last updated:** 2026-10-12 · **Change:** major (FILM.1: Tri-X-inspired preset)
+> **Last updated:** 2026-10-12
 
 Effects → Grain offers original 35mm-inspired **400**, **800**, and **1600** starting points.
 They suggest increasingly pronounced grain, not measured reproductions of a particular stock or

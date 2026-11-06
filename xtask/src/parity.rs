@@ -1,3 +1,4 @@
+// Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md.
 //! `cargo xtask parity`: the Lightroom parity tracker (`docs/parity-checklist.md`).
 //!
 //! - **Reference check** (in `ci`): every `` `cmd:<id>` `` must be a registered command (engine command specs, as
@@ -237,6 +238,7 @@ pub fn summarize(doc: &Doc) -> (Vec<(String, Counts)>, Counts) {
         if sections.last().is_none_or(|(s, _)| *s != r.section) {
             sections.push((r.section.clone(), Counts::default()));
         }
+        #[allow(clippy::expect_used)] // either non-empty above or a section was just pushed
         sections.last_mut().expect("pushed").1.add(r);
         total.add(r);
     }
@@ -322,6 +324,47 @@ pub fn check_gaps(md: &str) -> Vec<String> {
     problems
 }
 
+/// The header's `**Changes:**` field: only this link.
+const CHANGES_LINK: &str = "**Changes:** [revision history](#revision-history)";
+
+/// The fork requires valid `Last updated` dates as well as revision history (AGENTS.md).
+/// Change notes belong in the history; a `Changes` field is exactly [`CHANGES_LINK`].
+pub fn check_header(path: &str, md: &str) -> Option<String> {
+    let (i, _) = md.lines().enumerate().take_while(|(_, l)| !l.starts_with("## ")).find(|(_, l)| {
+        let bad_date = l.split_once("**Last updated:**").is_some_and(|(_, value)| {
+            let date = value.split_whitespace().next().unwrap_or_default();
+            chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").is_err()
+        });
+        bad_date || l.contains("**Change:**") || {
+            // The `Changes` field must be exactly the link, and the line's last field: text after
+            // it (`… · 2026-11-05: gap closed`) is a change note too.
+            let fields: Vec<&str> = l.split(" · ").map(|f| f.trim_start_matches("> ").trim()).collect();
+            fields.iter().enumerate().any(|(i, f)| f.starts_with("**Changes:**") && (*f != CHANGES_LINK || i + 1 < fields.len()))
+        }
+    })?;
+    Some(format!(
+        "{path}:{}: use an ISO `Last updated` date, keep `{CHANGES_LINK}` as the final Changes field, and put change notes in the revision history",
+        i + 1
+    ))
+}
+
+fn check_headers(root: &Path) -> Result<Vec<String>, String> {
+    let mut files: Vec<String> = std::fs::read_dir(root.join("docs"))
+        .map_err(|e| format!("docs: {e}"))?
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter(|n| n.ends_with(".md"))
+        .map(|n| format!("docs/{n}"))
+        .collect();
+    files.sort();
+    files.push("ROADMAP.md".into());
+    let mut problems = Vec::new();
+    for f in files {
+        let md = std::fs::read_to_string(root.join(&f)).map_err(|e| format!("{f}: {e}"))?;
+        problems.extend(check_header(&f, &md));
+    }
+    Ok(problems)
+}
+
 fn registry(what: &str) -> Result<BTreeSet<String>, String> {
     let out = crate::cargo()
         .args(["run", "-q", "-p", "lightcraft-cli", "--", what, "--json"])
@@ -348,6 +391,7 @@ pub fn run(root: &Path, write: bool) -> Result<(), String> {
     });
     let gaps = std::fs::read_to_string(root.join(GAPS)).map_err(|e| format!("{GAPS}: {e}"))?;
     problems.extend(check_gaps(&gaps));
+    problems.extend(check_headers(root)?);
 
     let table = summary_table(&doc);
     println!("Lightroom parity ({DOC}): {} rows, {} references\n", doc.rows.len(), doc.refs.len());
@@ -470,6 +514,24 @@ old
         assert!(p[0].contains(":9: gap 2 is listed again (first at line 8)"), "{p:?}");
         assert!(p[1].contains(":11: gap 10 is listed again (first at line 10)"), "{p:?}");
         assert!(check_gaps("## Ranked\n\n| 1 | a |\n| 2 B | b |\n").is_empty());
+    }
+
+    #[test]
+    fn header_accepts_fork_dates_and_rejects_change_notes() {
+        let ok = "# Doc\n\n> **Last reviewed:** 2026-10-10 · **Changes:** [revision history](#revision-history)\n\n## A\n\n**Change:** in the body is fine\n";
+        assert_eq!(check_header("docs/a.md", ok), None);
+        let dated = "# Doc\n\n> **Last reviewed:** 2026-10-10 · **Last updated:** 2026-11-05\n\n## A\n";
+        assert_eq!(check_header("docs/a.md", dated), None);
+        let invalid_date = dated.replace("2026-11-05", "2026-02-30");
+        assert!(check_header("docs/a.md", &invalid_date).is_some_and(|p| p.starts_with("docs/a.md:3: ")));
+        let noted = "# Doc\n> **Change:** minor (x)\n";
+        assert!(check_header("docs/b.md", noted).is_some_and(|p| p.starts_with("docs/b.md:2: ")));
+        let in_link = "# Doc\n> **Changes:** [revision history](#revision-history) (2026-11-05: x)\n";
+        assert!(check_header("docs/c.md", in_link).is_some_and(|p| p.starts_with("docs/c.md:2: ")));
+        let trailing = "# Doc\n> **Changes:** [revision history](#revision-history) · 2026-11-05: gap closed\n";
+        assert!(check_header("docs/e.md", trailing).is_some_and(|p| p.starts_with("docs/e.md:2: ")));
+        let instead = "# Doc\n> **Last reviewed:** 2026-10-10 · **Changes:** minor (x)\n";
+        assert!(check_header("docs/d.md", instead).is_some());
     }
 
     #[test]

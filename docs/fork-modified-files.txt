@@ -1,5 +1,5 @@
-Lightcorf modified-file inventory (SYNC.5, 2026-11-02)
-Compared with upstream 5a09d075306291a1522d5e8bb0710774f3733594.
+Lightcorf modified-file inventory (SYNC.6, 2026-11-06)
+Compared with upstream a941d706c33011bce35fa6eaf55ba96e8bca30ef.
 Original per-file licences and authorship remain; listed changes include additions and deletions.
 
 .github/workflows/ci.yml
@@ -110,6 +110,8 @@ crates/raw/src/vendor.rs
 crates/raw/src/vendor/orf.rs
 crates/raw/src/vendor/orfc.rs
 crates/raw/tests/it/corpus.rs
+crates/raw/tests/it/cr3_corpus.rs
+crates/raw/tests/it/main.rs
 crates/raw/tests/it/vendor_robust.rs
 crates/raw/tests/orf_corpus.rs
 crates/ui-egui/Cargo.toml
@@ -149,7 +151,6 @@ crates/ui-egui/src/panels/topbar.rs
 crates/ui-egui/src/render/thumbnail_tests.rs
 crates/ui-egui/src/tests/activity.rs
 crates/ui-egui/src/tests/merge_preview.rs
-crates/ui-egui/src/tests/model_setup.rs
 crates/ui-egui/src/tests/recheck.rs
 crates/ui-egui/src/tests/switch_library.rs
 crates/ui-egui/src/tests_coreimage.rs
@@ -171,8 +172,10 @@ docs/fork-license-audit.md
 docs/fork-modified-files.txt
 docs/gaps.md
 docs/local-deployment.md
+docs/orf-compression.md
 docs/orf.md
 docs/parity-checklist.md
+docs/process-versions.md
 docs/raw-parity.md
 docs/raw/coverage.py
 docs/raw/coverage.tsv
@@ -189,6 +192,9 @@ packaging/linux/package.sh
 packaging/macos/Info.plist.in
 packaging/macos/package.sh
 packaging/windows/lightcraft.wxs
+xtask/Cargo.toml
 xtask/src/ci.rs
 xtask/src/layers.rs
+xtask/src/parity.rs
 xtask/src/raw_samples.rs
+xtask/src/roots.rs

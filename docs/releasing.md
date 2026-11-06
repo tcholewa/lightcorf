@@ -1,3 +1,4 @@
+<!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # Releasing LightCraft
 
 > **Lightcorf fork:** automated binary publishing and upstream in-app installation are disabled.

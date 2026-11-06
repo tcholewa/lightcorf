@@ -75,6 +75,42 @@ fn v3_library_loads_and_is_upgraded() {
     assert_eq!(snapshot_version(&m), u64::from(VERSION));
 }
 
+/// The fork used v10 for import looks before upstream used v10 for photo-space masks.
+/// Both the old inline mask coordinates and a processor-switch Reset baseline survive the upgrade.
+#[test]
+fn fork_v10_import_look_and_legacy_masks_survive_upgrade() {
+    use lightcraft_develop::{DevelopSettings, Mask};
+    use std::sync::Arc;
+
+    let mut base = Catalog::new();
+    let id = base.alloc_photo_id();
+    let mut p = Photo::new(id, Source::File { path: "/p/a.orf".into() }, "a.orf", "ORF", 4, 3, "2026-01-01");
+    p.kind = MediaKind::Raw;
+    let mut settings = DevelopSettings::default();
+    settings.detail.sharpen_amount = 15.0;
+    settings.grain.advanced = true;
+    settings.masks.push(Mask { on_photo: false, ..Default::default() });
+    p.develop = Arc::new(settings.clone());
+    base.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
+    settings.grain.amount = 30.0;
+    let expected = Arc::new(settings);
+    let op = Op::SetImportLook { id, settings: Some(expected.clone()) };
+    let mut snapshot: serde_json::Value = serde_json::from_str(&base.to_snapshot()).unwrap();
+    snapshot.as_object_mut().unwrap().remove("grids");
+    let m = MemStore::new();
+    m.set(SNAPSHOT, format!("{{\"format\":\"lightcraft-catalog\",\"version\":10,\"seq\":1,\"catalog\":{snapshot}}}\n").into_bytes());
+    m.set(LOG, format!("{}\n", encode_record(2, &op)).into_bytes());
+    let (journal, loaded, report) = Journal::open(Box::new(m.clone())).unwrap();
+    assert_eq!((report.replayed, report.upgraded_from), (1, Some(10)));
+    assert_eq!(snapshot_version(&m), u64::from(VERSION));
+    assert_eq!(loaded.photo(id).unwrap().import_defaults(), *expected);
+    assert!(!loaded.photo(id).unwrap().develop.masks[0].on_photo);
+    drop(journal);
+    let (_, reopened, report) = Journal::open(Box::new(m)).unwrap();
+    assert_eq!(report.upgraded_from, None);
+    assert_eq!(reopened.photo(id).unwrap().import_defaults(), *expected);
+}
+
 /// A v6 library (before preview-only photos recorded which version decided it, #662) opens with
 /// an empty stamp on its preview-only photos, so they are rechecked once, and is rewritten in the
 /// current format.
@@ -237,11 +273,12 @@ fn op_variants_are_versioned() {
             Op::SetFolderRecord { .. } => 6,
             Op::SetAsShotWb { .. } => 7,
             Op::SetHistoryCursor { .. } => 8,
-            Op::SetImportLook { .. } => 10,
+            Op::SetImportLook { .. } => 13,
         }
     }
-    /// v9: `Photo.preview_checked` and `Op::SetContent.preview_checked`.
-    const NEWEST_FIELDS: u32 = 9;
+    /// v12: `Catalog.grids` and `SegMask.grid`, shared by a snapshot's masks (#2154) (v11: `EmbeddedLens.source`; v10: `Mask.on_photo`; v9:
+    /// `Photo.preview_checked` and `Op::SetContent.preview_checked`).
+    const NEWEST_FIELDS: u32 = 12;
     let newest = since(&Op::SetImportLook { id: PhotoId(1), settings: None });
     assert_eq!(newest.max(NEWEST_FIELDS), VERSION, "the newest op's or fields' version must be the current format version");
 }

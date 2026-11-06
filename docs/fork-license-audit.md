@@ -1,6 +1,6 @@
 # Lightcorf source publication licence audit
 
-**Last updated:** 2026-11-02 · **Task:** PUB.1 / SYNC.5 · **Scope:** source publication, not a binary release.
+**Last updated:** 2026-11-06 · **Task:** PUB.1 / SYNC.6 · **Scope:** source publication, not a binary release.
 
 ## Conclusion and baseline
 
@@ -18,6 +18,8 @@ provenance, patent clearance, or permission to distribute every optional model o
   local installation history. The fork's separate `main` remains GitHub's upstream snapshot.
 - SYNC.5 integrates upstream `5a09d075` (0.17.0), preserving the same source-only update policy,
   fork identity, licence texts, NOTICE addendum and branding exclusions.
+- SYNC.6 integrates upstream `a941d706` (0.18.0) with the same publication exclusions.
+  New upstream film/Windows colour helpers and the pinned shared CRW decoder retain their own terms.
 - The 2026-10-22 provenance assessment below remains scoped to its stated baseline. The update
   retains the upstream licence texts and current NOTICE, the fork addendum and component exceptions;
   no restricted ArtCraft marks are restored. Updated dependencies remain pinned by Cargo.lock.
@@ -124,6 +126,7 @@ only. No upstream PR, release tag, binary asset or backup branch is part of this
 
 | Date | Task | Change |
 |---|---|---|
+| 2026-11-06 | SYNC.6 | Preserve current upstream licences/NOTICE, source-only updates and restricted-mark exclusions; refresh modified-file inventory against `a941d706` |
 | 2026-11-02 | SYNC.5 | Preserve licence texts, NOTICE addendum, dependency pins and branding exclusions during the 0.17.0 merge; refresh the modified-file inventory against the new baseline |
 | 2026-10-30 | SYNC.4 | Preserve current upstream NOTICE/licence texts, fork addendum and branding exclusions during the 0.15.0 merge; original audit scope retained |
 | 2026-10-22 | PUB.1 | Initial source-fork audit, preserved code licensing and attribution, branding cleanup and explicit dependency qualification |

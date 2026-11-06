@@ -16,7 +16,8 @@
 //!
 //! Formats: DNG (uncompressed, lossless JPEG, lossy JPEG (Smart Previews), Deflate incl. floating point, JPEG XL (DNG 1.7,
 //! `jxl` feature, on by default), tiled/stripped, CFA and LinearRaw),
-//! Canon CR2 / CR3 (lossless CRX Bayer and version 0x100/0x200 C-RAW), Nikon NEF/NRW (uncompressed, Huffman lossless / lossy compressed), Sony ARW (uncompressed, ARW2, lossless), Fujifilm RAF (uncompressed Bayer
+//! Canon CR2 / CR3 (lossless CRX Bayer and version 0x100/0x200 C-RAW) / CRW (the CIFF bodies of 2000–2004; clean-room-derived
+//! compression, `vendor::crw`; the PowerShot G5's anomalous coding is refused), Nikon NEF/NRW (uncompressed, Huffman lossless / lossy compressed), Sony ARW (uncompressed, ARW2, lossless), Fujifilm RAF (uncompressed Bayer
 //! and X-Trans, lossless and lossy compressed), Panasonic RW2 / Leica RWL / Panasonic RAW (every raw format: compressed 4 and 6, the prefix-coded strips of 8,
 //! packed 2/5/7, the 16-bit words of the oldest bodies), Pentax PEF (uncompressed, Huffman), Olympus / OM System ORF
 //! (lossless compressed 12-bit, 16-bit words, packed 12-bit, two-field and 12.8-bpp blocks including high-resolution shots).
@@ -29,11 +30,13 @@
 
 mod binned;
 pub mod color;
+pub mod dcp;
 pub mod demosaic;
 mod dng;
 pub mod dngwrite;
 pub mod gaintable;
 pub mod highlight;
+mod hotpixel;
 #[cfg(feature = "jxl")]
 mod jxl;
 pub mod kelvin_builtin;
@@ -55,6 +58,7 @@ mod wb_estimate;
 
 pub use demosaic::{Method, demosaic};
 pub use dngwrite::{DngCompression, DngWriteOptions, write_dng, write_rendered_dng};
+pub use hotpixel::HOT_PIXEL_MAX_SHARE;
 pub use lens_metadata::LensMetadata;
 pub use lightcraft_color::Mat3;
 pub use lightcraft_geom::Orientation;
@@ -142,6 +146,7 @@ impl RawFormat {
             RawFormat::Dng
                 | RawFormat::Cr2
                 | RawFormat::Cr3
+                | RawFormat::Crw
                 | RawFormat::Nef
                 | RawFormat::Nrw
                 | RawFormat::Arw
@@ -386,8 +391,9 @@ pub fn decode_reduced(bytes: &[u8], min_long: usize) -> Result<Option<RawImage>>
 /// Everything [`decode`] learns about a raw file except its samples: geometry, orientation, CFA,
 /// colour data, as-shot white balance, opcode lists (embedded lens corrections), metadata — read
 /// from the headers without decompressing the pixel data, for imports. Equal to
-/// [`RawImage::info`] of the decoded image. Black and white levels are not included (some formats
-/// measure them from the samples).
+/// [`RawImage::info`] of the decoded image, except CR3's baseline exposure can increase after
+/// the full decode finds saturation above the stated white level and compensates its normalization.
+/// Black and white levels are not included (some formats measure them from the samples).
 ///
 /// A few vendor formats derive part of this from the samples themselves (Nikon NEF: optically
 /// masked trailing columns; Olympus ORF: the bit depth of 16-bit files, and the CFA phase of files
@@ -415,6 +421,7 @@ fn decode_with(bytes: &[u8], mode: Mode) -> Result<RawImage> {
         RawFormat::Dng => dng::decode(bytes, mode).map(lift_clipped),
         RawFormat::Cr2 => vendor::cr2::decode(bytes, mode),
         RawFormat::Cr3 => vendor::cr3::decode(bytes, mode),
+        RawFormat::Crw => vendor::crw::decode(bytes, mode),
         RawFormat::Nef | RawFormat::Nrw => vendor::nef::decode(bytes, mode),
         RawFormat::Arw => vendor::arw::decode(bytes, mode),
         RawFormat::Raf => vendor::raf::decode(bytes, mode),
@@ -661,6 +668,8 @@ pub struct ColorData {
     pub as_shot_neutral: Option<[f64; 3]>,
     pub as_shot_white_xy: Option<Xy>,
     /// EV to add for a "normal" rendering (`BaselineExposure` + `BaselineExposureOffset`).
+    /// A full CR3 decode also includes compensation for sample-derived white headroom;
+    /// a header-only probe cannot determine that adjustment.
     pub baseline_exposure: f64,
     /// `BaselineSharpness`: sharpening relative to a reference camera (`None`: the DNG default,
     /// 1). Read and written back by DNG export; rendering doesn't use it yet.

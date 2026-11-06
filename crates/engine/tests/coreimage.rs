@@ -42,7 +42,7 @@ fn supplied_cameras_use_apple_rgb_and_preserve_hdr_and_orientation() {
         drop(full);
         // Upstream thumbnails may use DNG mipmaps. Apple's full RAW decode must keep
         // its provenance and must not be marked as a reduced embedded source.
-        let (preview, preview_source, reduced) = files::load_vec_reduced(bytes, 512).unwrap();
+        let (preview, preview_source, reduced) = files::load_vec_reduced(bytes, 512, lightcraft_engine::media::RawDecode::default()).unwrap();
         assert!(!reduced, "{file}: Apple decodes the full RAW before resizing");
         assert_eq!(preview_source.raw_backend, source.raw_backend);
         assert_eq!((preview.width, preview.height), (expected.width, expected.height));

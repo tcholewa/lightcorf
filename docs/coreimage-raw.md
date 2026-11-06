@@ -1,7 +1,7 @@
 <!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # Lightcraft BW Core Image (experimental macOS branch)
 
-Last updated: 2026-11-02. Task: SYNC.5 / INSTALL.2. Branch: `lightcorf`.
+Last updated: 2026-11-06. Task: SYNC.6 / INSTALL.3. Branch: `lightcorf`.
 
 This branch defaults to Apple's CIRAWFilter (macOS 12+) and offers LightCraft Native (Rust) in
 Settings → Performance → RAW processing.
@@ -39,12 +39,15 @@ reconnected and reloaded. Cache identities include the active backend and source
 smart preview from the other backend is rejected. Older native cache names are invalidated; reconnect
 originals to regenerate proxies before taking them offline.
 
-Catalog format **10** adds a journal operation to preserve an older photo's implicit import/Reset look
+Catalog format **13** includes the journal operation first added in fork format 10 to preserve an older photo's implicit import/Reset look
 before replacing decoder facts. Older libraries upgrade on opening; older app builds refuse the upgraded
 library. Keep a library backup when testing alongside an earlier build.
 
 New RAW imports in this macOS app default to sharpening **15** with either processor. Presets and
 sidecars can override it; switching does not change existing sharpening or Reset values.
+Remove Hot Pixels is available in Native mode. New Core Image imports leave it off; the control is
+disabled in Apple mode, and commands reject changes to this sensor-only option and imported DCP
+profiles. Existing Native choices remain stored across processor changes.
 
 Regression coverage includes atomic preference writes and errors, immutable runtime selection,
 Core Image → Native → Core Image in separate processes, seven supplied files, preserved edits/history
@@ -86,14 +89,33 @@ New RAW imports in the macOS BW app start at sharpening **15** (previously 40), 
 look so Reset returns to 15 and the photo starts unedited. Import presets and sidecars can override
 it. Existing photos retain their saved settings and original reset defaults; rendered files and the
 other platforms' defaults are unchanged. Tri-X presets preserve this sharpening amount. This lowers
-the initial strength only: Radius and Detail are not yet connected to the sharpening renderer, and
-higher amounts can still produce halos.
+the initial strength. Upstream process V3 now connects Radius and Detail to pixel-scale sharpening;
+V1/V2 retain their earlier rendering, and higher amounts can still produce halos.
 
 `Photo.raw_backend`, `ProbeInfo.raw_backend` and `SourceInfo.raw_backend` carry provenance; catalog
 fields are optional for old records. `photo.inspect` includes backend capabilities. RAW cache keys
 include recipe, decoder and OS build. On an OS/recipe change RAW records are re-probed, including
 previously supported records; settings/history are kept. Reopening an old library in this branch can
 change its RAW appearance: use the isolated library, not the existing BW library.
+
+## Upstream 0.18.0 integration
+
+SYNC.6 integrates upstream main `a941d706` (2026-11-06), 296 commits after the 0.17.0 source pin.
+Core Image/Native restart selection, metadata refresh, saved edits and import looks, isolated
+caches, the exact-reference ORF decoder, Tri-X and advanced grain remain in place. The combined
+render cache version is 77. Catalog format 13 combines upstream masks/lens-source/shared-grid
+storage (formats 10–12) with the fork's import-look operation (previous fork format 10).
+A synthetic format-10 upgrade test covers the old mask coordinates and processor-switch Reset
+baseline. Import looks participate in upstream's shared-grid snapshot storage.
+
+Upstream process V3 introduces working sharpening Radius/Detail; V4–V6 add calibrated tone
+operators, raw highlight roll-off and joint colour noise reduction. Earlier process versions retain
+their rendering; 8-bit output dithering starts at V3 and the V1/V2 golden hashes remain unchanged. Core Image still returns developed RGB rather than sensor mosaics, so sensor-DNG
+conversion, sensor AI Denoise, hot-pixel removal and imported DCP processing remain unavailable. Fresh macOS RAW imports still sharpen at 15.
+Upstream's alternate ORF research is retained as documentation; the shipped decoder and its 23 exact
+sensor references remain the fork implementation described in [ORF](orf.md).
+
+Build and installation evidence will be recorded in [local deployment](local-deployment.md).
 
 ## Upstream 0.17.0 integration
 
@@ -255,6 +277,7 @@ The verified installation, independent defaults and preserved BW files are recor
 
 | Date | Task | Change |
 |---|---|---|
+| 2026-11-06 | SYNC.6 | Upstream 0.18.0; retain RAW policies and fork ORF/grain/preset; catalog format 13 combines upstream storage and prior fork format 10 |
 | 2026-11-02 | INSTALL.2 | Install verified 0.17.0 over 0.15.0; installed ORF/iPhone processor-restart acceptance, matching staged exports and preserved data/rollback copies |
 | 2026-11-02 | SYNC.5 | Upstream 0.17.0 with processor provenance, import looks, ORF and grain retained; cache version 73; signed ARM64 build and ORF/iPhone native restart acceptance |
 | 2026-10-31 | INSTALL.1 | Install verified 0.15.0 over 0.11.0; installed processor-restart acceptance, stage/export equality, preserved data and rollback copies |

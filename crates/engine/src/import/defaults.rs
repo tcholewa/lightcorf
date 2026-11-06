@@ -101,5 +101,8 @@ pub(super) fn fresh_camera_defaults(p: &Photo) -> lightcraft_develop::DevelopSet
     {
         settings.detail.sharpen_amount = 15.0;
     }
+    if p.raw_backend.as_deref().is_some_and(|stamp| stamp.starts_with("coreimage-")) {
+        settings.detail.nr_outliers = false;
+    }
     settings
 }
