@@ -110,12 +110,19 @@ baseline. Import looks participate in upstream's shared-grid snapshot storage.
 
 Upstream process V3 introduces working sharpening Radius/Detail; V4–V6 add calibrated tone
 operators, raw highlight roll-off and joint colour noise reduction. Earlier process versions retain
-their rendering; 8-bit output dithering starts at V3 and the V1/V2 golden hashes remain unchanged. Core Image still returns developed RGB rather than sensor mosaics, so sensor-DNG
-conversion, sensor AI Denoise, hot-pixel removal and imported DCP processing remain unavailable. Fresh macOS RAW imports still sharpen at 15.
+their rendering; 8-bit output dithering starts at V3 and the V1/V2 CPU golden hashes remain unchanged.
+Core Image still returns developed RGB rather than sensor mosaics, so sensor-DNG conversion,
+sensor AI Denoise, hot-pixel removal and imported DCP processing remain unavailable. Fresh macOS
+RAW imports still sharpen at 15.
 Upstream's alternate ORF research is retained as documentation; the shipped decoder and its 23 exact
 sensor references remain the fork implementation described in [ORF](orf.md).
 
-Build and installation evidence will be recorded in [local deployment](local-deployment.md).
+The signed ARM64 HEIF/fonts build from `5853f257` is installed as Lightcorf 0.18.0,
+replacing 0.17.0. Staged and installed seven-sample ORF/iPhone acceptance passed all three
+processor launches; all 24 installed exports match staged output, with byte-identical Core Image
+round trips, preserved edits/history/versions/virtual copies/Reset15 and unchanged personal data.
+Metal is active without fallback. The old app and fresh library/settings backups remain available;
+see [local deployment](local-deployment.md).
 
 ## Upstream 0.17.0 integration
 
@@ -277,6 +284,7 @@ The verified installation, independent defaults and preserved BW files are recor
 
 | Date | Task | Change |
 |---|---|---|
+| 2026-11-06 | INSTALL.3 | Install verified 0.18.0 over 0.17.0; ORF/iPhone restart acceptance, byte-identical staged/installed exports, data and rollback verification |
 | 2026-11-06 | SYNC.6 | Upstream 0.18.0; retain RAW policies and fork ORF/grain/preset; catalog format 13 combines upstream storage and prior fork format 10 |
 | 2026-11-02 | INSTALL.2 | Install verified 0.17.0 over 0.15.0; installed ORF/iPhone processor-restart acceptance, matching staged exports and preserved data/rollback copies |
 | 2026-11-02 | SYNC.5 | Upstream 0.17.0 with processor provenance, import looks, ORF and grain retained; cache version 73; signed ARM64 build and ORF/iPhone native restart acceptance |

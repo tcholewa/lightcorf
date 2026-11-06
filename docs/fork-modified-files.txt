@@ -1,4 +1,4 @@
-Lightcorf modified-file inventory (SYNC.6, 2026-11-06)
+Lightcorf modified-file inventory (SYNC.6 / INSTALL.3, 2026-11-06)
 Compared with upstream a941d706c33011bce35fa6eaf55ba96e8bca30ef.
 Original per-file licences and authorship remain; listed changes include additions and deletions.
 

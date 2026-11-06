@@ -99,7 +99,7 @@ credit. Copyright notices, the original brand terms and the permissively license
 
 Legacy command IDs, crate names, the macOS bundle identifier `com.diffico.lightcraft.bw.coreimage`,
 and personal configuration/library paths remain compatible. Legacy `app.discord` now opens fork
-issues; `app.artcraft` opens the explicitly labelled upstream repository. No installed app is replaced.
+issues; `app.artcraft` opens the explicitly labelled upstream repository. Local macOS build/install records are separate (see [local deployment](local-deployment.md)); this publication audit covers source.
 
 ## Verification and publication boundaries
 

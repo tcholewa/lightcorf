@@ -3,10 +3,53 @@
 
 > **Last updated:** 2026-11-06
 
+## INSTALL.3 — current Lightcorf installation (2026-11-06)
+
+**Lightcorf 0.18.0**, source `5853f257506bdfedb6ae458533acf520eb7b88bd`, is installed at
+`~/Applications/Lightcorf.app`, replacing 0.17.0. It is the ARM64 HEIF/fonts build of upstream
+main `a941d706` plus the retained fork changes. All 24 bundle files match the staged manifest
+and verified archive; the app and RAW helper pass strict ad-hoc signatures. Launch Services was
+refreshed. Bundle ID remains `com.diffico.lightcraft.bw.coreimage`.
+
+The intact 0.17.0 rollback app is retained at
+`target/install-lightcorf-20261106/backups/Lightcorf-0.17.0.app-backup`, with verified hashes and
+signature. The same backup directory holds fresh, hash-verified copies of the active library
+(180 files), settings (5 files) and macOS preferences. Existing library and configuration paths are
+unchanged. All 2,903 personal-data/sample/plan hashes match after installed acceptance; personal
+libraries were not opened, original samples are untouched, and the saved AI inpainting plan remains
+deferred. Existing CLI installations are unchanged.
+
+Staged and installed acceptance passed five supplied Olympus/OM ORFs, pinned iPhone XS RAW DNG
+and iPhone 12 Pro ProRAW through Core Image → Native → Core Image. Imports, Tri-X, sharpening 15
+and explicit 45, Reset/undo, virtual copies, history/versions and processor selection/cancellation
+pass. Incoming sensor-only controls reject unsupported changes in Apple mode. All 24 installed
+JPEG/PNG exports match staged exports byte-for-byte; the seven Core Image JPEGs and primary PNG
+are also identical after the processor round trip. No sample falls back to a camera preview.
+
+Photo, About, settings and update-guidance captures, and both iPhone exports, were inspected.
+Metal remained active without fallback, with no queued render work or headless screenshot fallback.
+The final Core Image render was 30.2 ms / UI update 2.32 ms; Native was
+30.3 ms / 2.92 ms (acceptance samples, not a controlled benchmark).
+The test app is closed and the installed copy is ready for normal use.
+
+| Artifact | Location |
+|---|---|
+| Installed app | `~/Applications/Lightcorf.app` |
+| Signed build and archive manifest | `target/upstream-sync-20261106/package.json` |
+| Verified 0.18.0 archive | `target/upstream-sync-20261106/Lightcorf-0.18.0-arm64.zip` |
+| Staged acceptance | `target/upstream-sync-20261106/staged-native/` |
+| Installation, backups and installed acceptance | `target/install-lightcorf-20261106/` |
+
+Archive SHA-256: `1cfd02088ac086de926f4acf5785833616db172659a138a019d28dadcf1254d9`. Build inputs: Rust 1.95,
+pinned Cargo.lock and craft-fonts `b076417b`. This is a local Mac build, not a notarized binary release.
+All nine source CI gates passed with 31 explicit optional skips (20 corpus, 8 models, 2 fonts,
+1 GPU OOM check). The installation-record CI also passed all nine gates (31 explicit optional skips);
+post-CI personal-data hashes and installed/helper/rollback signatures still match.
+
 ## SYNC.6 — source update (2026-11-06)
 
 Upstream main `a941d706c33011bce35fa6eaf55ba96e8bca30ef` (workspace 0.18.0), 296 commits
-after `5a09d075`, is integrated on `lightcorf`. The recovery branch is
+after `5a09d075`, is integrated on `lightcorf` as `5853f257`. The recovery branch is
 `backup/lightcorf-before-update-20261106` at `439b586d`. Prior history is retained.
 
 The merge preserves Core Image/Native switching, metadata and import Reset baselines, backend
@@ -17,8 +60,8 @@ writes, preview preparation and import/export fixes are retained. The combined c
 Regressions cover old fork catalog upgrades and their Reset baselines and legacy mask space.
 Incoming sensor hot-pixel removal and imported DCP selection are gated in Core Image mode;
 new Apple imports leave hot-pixel removal off, while Native behavior and stored edits are retained.
-Ordered 8-bit dithering applies from process V3, preserving the original V1/V2 render hashes on
-CPU and GPU. The lens-alignment corpus test uses its original V2 output, avoiding dither noise
+Ordered 8-bit dithering applies from process V3. V1/V2 rounding stays unchanged on CPU/GPU,
+and the original CPU golden render hashes still match. The lens-alignment corpus test uses its original V2 output, avoiding dither noise
 in the detail comparison. CR3 header assertions allow the new sample-derived baseline EV
 correction while keeping other metadata and exact sensor hashes checked. The web wire-format
 test compares the CPU worker with the CPU engine, avoiding Metal rounding at dither thresholds.
@@ -32,12 +75,15 @@ All nine `cargo +1.95.0 xtask ci` gates passed, including HEIF and crate-root ch
 31 explicit optional skips (20 corpus, 2 fonts, 1 gpu, 8 model). The ORF sensor references, both pinned
 iPhone regressions, catalog-format upgrade, legacy golden renders and Metal equivalence pass.
 Packaging identity, workflow YAML/WiX parsing, RAW coverage and parity-reference checks pass.
-All 2,926 initial installed-app/personal-data/sample/plan hashes still match.
+Before packaging and replacement, all 2,926 initial installed-app/personal-data/sample/plan hashes matched.
 
-The usual pipeline builds ARM64 with HEIF and pinned craft-fonts `b076417b`, verifies the staged
-app, then replaces the installed copy with fresh personal-data backups and a verified rollback.
+The signed ARM64 HEIF/fonts build from `5853f257` passed staged acceptance on the seven target
+RAWs, including 24 exports and byte-identical Core Image round trips. INSTALL.3 above records
+the subsequent installed replacement and fresh rollback/data backups.
 
 ## INSTALL.2 — Lightcorf installation (2026-11-02)
+
+Historical installation record; superseded by INSTALL.3 above.
 
 **Lightcorf 0.17.0**, source `4c9ba7bc5a17c2fd68b782271ab3ae970162685f`, is installed at
 `~/Applications/Lightcorf.app`, replacing 0.15.0. Its 24 files match the prepared ARM64 HEIF/fonts
