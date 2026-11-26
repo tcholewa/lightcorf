@@ -12,6 +12,16 @@ pub(crate) struct Runtime {
     pub(crate) status_message: Option<String>,
 }
 
+impl LightcraftApp {
+    /// No-op on the source-only fork (kept for desktop host compatibility).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn set_startup_update_check(&mut self, _on: bool) {}
+
+    /// No-op on the source-only fork (kept for desktop host compatibility).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn start_pending_update(&mut self) {}
+}
+
 pub(crate) fn blocks_input(_app: &LightcraftApp) -> bool {
     false
 }

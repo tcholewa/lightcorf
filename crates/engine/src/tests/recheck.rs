@@ -165,7 +165,7 @@ fn processor_refresh_preserves_look_and_clears_old_source_facts() {
     let mut p = Photo::new(id, Source::File { path: "camera.ORF".into() }, "camera.ORF", "ORF", 40, 30, "2026-10-22");
     p.kind = MediaKind::Raw;
     p.as_shot_wb = Some((5100.0, 4.0));
-    p.embedded_lens = Some(lightcraft_develop::EmbeddedLens::default());
+    p.embedded_lens = Some(Box::new(lightcraft_develop::EmbeddedLens::default()));
     p.develop = std::sync::Arc::new(p.camera_defaults());
     let reset = p.camera_defaults();
     s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();

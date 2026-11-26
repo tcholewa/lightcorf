@@ -87,7 +87,10 @@ pub fn apply_import_defaults(s: &Session, p: &mut Photo) {
     // a raw shown from its embedded JPEG gets the rendered-file default, not the raw one
     let raw = p.develops_raw();
     let preset = s.import_defaults.preset_for(raw, &p.meta.camera).and_then(|id| s.presets.iter().find(|x| x.id == id));
-    let look = std::sync::Arc::new(preset.map_or(base.clone(), |pr| pr.apply(&base, 1.0)));
+    let look = std::sync::Arc::new(match preset {
+        Some(pr) => crate::presets::apply_preset_to_photo(pr, &base, None, 1.0, &crate::media::source_info(p)),
+        None => base,
+    });
     p.develop = look.clone();
     // Record the gentler built-in look too: Reset and the edited badge must agree, while
     // older catalogs retain their original camera defaults and saved edits.

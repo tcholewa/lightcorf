@@ -1,5 +1,5 @@
-Lightcorf modified-file inventory (SYNC.6 / INSTALL.3, 2026-11-06)
-Compared with upstream a941d706c33011bce35fa6eaf55ba96e8bca30ef.
+Lightcorf modified-file inventory (SYNC.7 / INSTALL.4, 2026-11-26)
+Compared with upstream 2755f24de0852d6fb69336d8241c046f17efd24e.
 Original per-file licences and authorship remain; listed changes include additions and deletions.
 
 .github/workflows/ci.yml
@@ -31,6 +31,7 @@ crates/catalog/src/journal.rs
 crates/catalog/src/lib.rs
 crates/catalog/src/local.rs
 crates/catalog/src/model.rs
+crates/catalog/src/rules/tests.rs
 crates/catalog/src/tests.rs
 crates/catalog/src/tests_format_version.rs
 crates/develop/src/grain.rs
@@ -43,6 +44,7 @@ crates/engine/examples/render_bench.rs
 crates/engine/src/camera_preview/tests.rs
 crates/engine/src/camera_profiles.rs
 crates/engine/src/cmd/convert.rs
+crates/engine/src/cmd/cull.rs
 crates/engine/src/cmd/denoise.rs
 crates/engine/src/cmd/develop.rs
 crates/engine/src/cmd/export.rs
@@ -82,7 +84,10 @@ crates/engine/src/tests/denoise.rs
 crates/engine/src/tests/lightroom_folder.rs
 crates/engine/src/tests/prefs.rs
 crates/engine/src/tests/recheck.rs
+crates/engine/src/tests/relocate.rs
+crates/engine/src/tests/view_follow.rs
 crates/engine/tests/coreimage.rs
+crates/engine/tests/it/orf_withdrawal.rs
 crates/engine/tests/raw_processing.rs
 crates/gpu/src/params.rs
 crates/gpu/src/render.rs
@@ -96,6 +101,7 @@ crates/pipeline/src/lib.rs
 crates/pipeline/src/local.rs
 crates/pipeline/src/output.rs
 crates/pipeline/src/tests.rs
+crates/pipeline/src/tests_light.rs
 crates/raw-backend/Cargo.toml
 crates/raw-backend/README.md
 crates/raw-backend/src/client.rs
@@ -104,14 +110,15 @@ crates/raw-coreimage/Cargo.toml
 crates/raw-coreimage/README.md
 crates/raw-coreimage/src/lib.rs
 crates/raw-coreimage/src/native.rs
+crates/raw/src/convert.rs
 crates/raw/src/lib.rs
-crates/raw/src/sparse.rs
 crates/raw/src/vendor.rs
 crates/raw/src/vendor/orf.rs
 crates/raw/src/vendor/orfc.rs
 crates/raw/tests/it/corpus.rs
 crates/raw/tests/it/cr3_corpus.rs
 crates/raw/tests/it/main.rs
+crates/raw/tests/it/olympus_samsung_corpus.rs
 crates/raw/tests/it/vendor_robust.rs
 crates/raw/tests/orf_corpus.rs
 crates/ui-egui/Cargo.toml
@@ -145,6 +152,7 @@ crates/ui-egui/src/links.rs
 crates/ui-egui/src/menus/ui_commands.rs
 crates/ui-egui/src/panels/denoise.rs
 crates/ui-egui/src/panels/detail.rs
+crates/ui-egui/src/panels/detail/brush.rs
 crates/ui-egui/src/panels/edit.rs
 crates/ui-egui/src/panels/second.rs
 crates/ui-egui/src/panels/topbar.rs
@@ -153,6 +161,7 @@ crates/ui-egui/src/tests/activity.rs
 crates/ui-egui/src/tests/merge_preview.rs
 crates/ui-egui/src/tests/recheck.rs
 crates/ui-egui/src/tests/switch_library.rs
+crates/ui-egui/src/tests/thumb.rs
 crates/ui-egui/src/tests_coreimage.rs
 docs/analog-grain.md
 docs/architecture.md

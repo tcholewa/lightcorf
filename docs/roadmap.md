@@ -22,7 +22,7 @@ Toward **beta** (~330–590 Opus 5.5 agent hours; ranked, each a gap in [gaps.md
 4. **Full-resolution zoom** (gap 4): completed upstream, including masks and soft proofing.
 5. **AI masks** (gap 5, 40–70 h): Subject / Sky / People on licensable weights; configure the SAM 3
    mirror. Needs the maintainer's model decision.
-6. **~~Compressed ORF~~ (done 2026-11-04) and HE NEF** (gap 7, 20–40 h).
+6. **Compressed ORF** (gap 6 reopened; estimate pending provenance review) and **HE NEF** (gap 7, 20–40 h).
 7. **Lens profiles of our own** (gap 8, 40–80 h).
 8. **Tests in CI on macOS and Windows, and the GPU tests in CI** (gap 9, 6–12 h).
 9. **Per-model verification** (gap 10, 20–35 h).

@@ -16,7 +16,7 @@ by [@tcholewa](https://github.com/tcholewa); it is not an official ArtCraft buil
   Choose the processor under **Settings → Performance → RAW processing**, then restart.
 - Sharpening **15** for new RAW imports on macOS. Existing edits and Reset baselines are preserved.
 
-The current source integrates upstream **0.18.0**, main `a941d706` (2026-11-06), with the fork changes retained.
+The current source integrates upstream **0.21.1**, main `2755f24de` (2026-11-26), with the fork changes retained.
 The original publication baseline was verified source `377095c2`, built on upstream `31ee2643`.
 The default branch is `lightcorf`; the fork's `main` branch is the upstream snapshot created by GitHub.
 Local development history and original authorship are retained. Publication changes cover branding,
@@ -57,7 +57,7 @@ must accompany any future release with its OFL notices. Platform packaging detai
 The local macOS app is named **Lightcorf.app**, with Lightcorf window and menu labels.
 For compatibility, the macOS bundle identifier remains `com.diffico.lightcraft.bw.coreimage`, with the existing
 LightCraft BW Core Image configuration and library paths. Internal crate names, CLI names and command
-IDs remain stable. Catalog format 13 upgrades prior fork format 10 and cannot be opened by older builds. Use a separate test library
+IDs remain stable. Catalog format 15 upgrades prior fork formats 10 and 13 and cannot be opened by older builds. Use a separate test library
 when evaluating the app; [local deployment records](docs/local-deployment.md) describe prior testing.
 
 ## Development and support

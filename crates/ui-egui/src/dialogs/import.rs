@@ -46,7 +46,7 @@ pub(crate) use scan::cards_seen;
 #[cfg(test)]
 pub(crate) use scan::{HELD_RESOLVES, ScanEnd, scan_by_hand, stall_scan, stall_scan_of};
 pub use scan::{ScanTask, browse, open, poll_scan, running};
-pub(crate) use tags::{tag_field_width, tag_help, tag_toggle, unknown_tags_warning};
+pub(crate) use tags::{insert_at_cursor, tag_field_width, tag_help, tag_toggle, unknown_tags_warning};
 pub use task::{ImportTask, start, start_paths, tick};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -278,6 +278,20 @@ mod tests {
         let mut candidates: Vec<ImportCandidate> = (0..6).map(|i| ImportCandidate { path: format!("img{i}.jpg"), ..Default::default() }).collect();
         candidates[3].duplicate = Some("content".into());
         ImportDialog::new(candidates)
+    }
+
+    /// An import the engine refuses creates no new album: its params are checked first.
+    #[test]
+    fn a_refused_import_creates_no_new_album() {
+        let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+        let mut d = dialog();
+        d.new_album = "Card 1".into();
+        d.keywords = "travel*".into();
+        let albums = app.session.catalog.albums().count();
+        let err = start(&mut app, &d).unwrap_err();
+        assert!(err.contains("can't end in “*”"), "{err}");
+        assert_eq!(app.session.catalog.albums().count(), albums, "no album was created");
+        assert!(app.import.is_none());
     }
 
     /// Identical copies inside the source folder are not "already in the library" (a fresh library

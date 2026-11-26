@@ -5,6 +5,8 @@
 //! library opens in another version, its stale preview-only photos are probed again and get
 //! exactly what Reload from Disk would give them: a file that decodes now loses the flag, one that
 //! still doesn't gets the new reason and a fresh stamp, so it isn't probed again.
+//! ORF records are rechecked even when previously sensor-decodable: compressed sensor support
+//! was withdrawn after #3775. Supported uncompressed ORFs also keep a stamp to avoid repeat work.
 //!
 //! The work is split so the app can probe on a worker thread: [`stale`] lists what to probe (no
 //! file-system calls), [`probe`] reads the files without the session, and [`apply`] applies the
@@ -18,7 +20,7 @@ use super::{CommandSpec, always, bad, cmd};
 use crate::media::{FileProbe, ProbeInfo};
 use crate::{Result, Session};
 
-/// A preview-only photo to probe, and what the library knew about it when it was listed (so a
+/// A photo to probe, and what the library knew about it when it was listed (so a
 /// result for a photo that changed meanwhile is dropped).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Stale {
@@ -42,24 +44,25 @@ impl Stale {
 
     /// The photo is still as it was listed: same file, flag and stamp.
     fn current(&self, p: &Photo) -> bool {
-        crate::cmd::missing::checked_path(p) == Some(self.path.as_str())
+        p.library_file() == Some(self.path.as_str())
             && p.preview_only == self.preview_only
             && p.preview_checked == self.preview_checked
             && p.raw_backend == self.raw_backend
     }
 }
 
-/// The library's preview-only photos whose flag another app version set (or every preview-only
-/// photo, with `all`): library photos with a file, not virtual copies (they follow the photo they
-/// were copied from). No file-system calls.
+/// The library's preview-only photos and ORFs whose support another app version checked (or
+/// every such photo, with `all`): library photos with a file, not virtual copies (they follow
+/// the photo they were copied from). No file-system calls.
 pub fn stale(cat: &Catalog, all: bool) -> Vec<Stale> {
     cat.photos()
         .filter(|p| {
             p.copy_of.is_none()
-                && ((p.preview_only.is_some() && (all || p.preview_only_stale()))
+                && (p.preview_only_stale()
+                    || (all && (p.preview_only.is_some() || p.format.eq_ignore_ascii_case("orf")))
                     || (p.kind == lightcraft_catalog::MediaKind::Raw && crate::raw_backend::stale(p.raw_backend.as_deref())))
         })
-        .filter_map(|p| crate::cmd::missing::checked_path(p).map(|path| Stale::of(p, path)))
+        .filter_map(|p| p.library_file().map(|path| Stale::of(p, path)))
         .collect()
 }
 
@@ -104,8 +107,8 @@ pub fn apply(s: &mut Session, results: Vec<(Stale, std::result::Result<ProbeInfo
         }
         let first = out.updated.len();
         crate::cmd::convert::reload_ops(&s.catalog, item.id, &info, &mut ops, &mut out.updated);
-        if item.preview_only.is_some() && info.preview_only.is_none() {
-            out.cleared.extend_from_slice(&out.updated[first..]);
+        if info.preview_only.is_none() {
+            out.cleared.extend(out.updated[first..].iter().copied().filter(|id| s.catalog.photo(*id).is_some_and(|p| p.preview_only.is_some())));
         }
     }
     if !ops.is_empty() {
@@ -135,7 +138,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Recheck Preview-Only Raws",
         [],
         None,
-        "{all?: bool} — probe again the raws shown from their embedded preview whose flag another LightCraft version set (the app does this in the background when a library opens; `all` rechecks every preview-only raw, e.g. when testing a decoder build of the same version), and bring each up to date as Reload from Disk would; not an undo step, develop settings and history are kept; files that can't be read are left for next time → {checked, updated: [ids], cleared: [ids] (develop from their raw data now)}",
+        "{all?: bool} — probe again preview-only raws and ORFs whose support another LightCraft version checked (the app does this in the background when a library opens; `all` rechecks every preview-only raw and ORF, e.g. when testing a decoder build of the same version), and bring each up to date as Reload from Disk would; not an undo step, develop settings and history are kept; files that can't be read are left for next time → {checked, updated: [ids], cleared: [ids] (develop from their raw data now)}",
         always,
         recheck
     )]
@@ -152,7 +155,7 @@ impl Session {
         crate::raw_backend::ensure_ready()?;
         let root = p.copy_of.unwrap_or(id);
         let p = self.catalog.photo(root).ok_or("RAW original record is missing")?;
-        let path = crate::cmd::missing::checked_path(p).ok_or("Reconnect the RAW original and use Reload from Disk")?;
+        let path = p.library_file().ok_or("Reconnect the RAW original and use Reload from Disk")?;
         let item = Stale::of(p, path);
         let probe = file_probe(self).ok_or("RAW metadata refresh requires access to the original file")?;
         let info = probe(path)?;

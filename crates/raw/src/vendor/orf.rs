@@ -38,20 +38,15 @@
 //!   pattern is anchored at the sensor origin (assumed) or at the active area. Files without a usable tag fall back
 //!   to the green diagonal found from the data, which can't tell red from blue (GRBG or RGGB is assumed).
 
-use super::{cfa_from_exif, orfc, white_from_data};
-use crate::tiffraw::{Packing, read_image};
-use crate::unpack::unpack_msb;
+use super::{cfa_from_exif, orfc, read_word16, unpack_msb, white_from_data};
 use crate::{BlackLevel, Cfa, ColorData, Mode, OpcodeLists, RawData, RawError, RawFormat, RawImage, Rect, Result};
+use craft_tiff::image::chunk_bytes;
+use craft_tiff::makernote::MakerNote;
+use craft_tiff::{Ifd, Tiff, Value, makernote, tags as t};
 use lightcraft_geom::Orientation;
-use lightcraft_tiff::image::chunk_bytes;
-use lightcraft_tiff::makernote::MakerNote;
-use lightcraft_tiff::{Ifd, Tiff, Value, makernote, tags as t};
 use rayon::prelude::*;
 
-pub(crate) const CAMERA_SETTINGS: u16 = 0x2020;
 const IMAGE_PROCESSING: u16 = 0x2040;
-pub(crate) const PREVIEW_START: u16 = 0x0101;
-pub(crate) const PREVIEW_LENGTH: u16 = 0x0102;
 const WB_RB: u16 = 0x0100;
 const BLACK: u16 = 0x0600;
 const MN_WB_RED: u16 = 0x1017;
@@ -75,8 +70,8 @@ pub(crate) fn sub_ifd(bytes: &[u8], mn: &MakerNote, tag: u16) -> Option<Ifd> {
         Value::Undefined(_) | Value::Byte(_) => e.offset,
         _ => mn.base.checked_add(mn.ifd.u64(tag)?)?,
     };
-    let opts = lightcraft_tiff::ParseOptions { max_ifds: 4, max_depth: 1, follow_children: false, ..Default::default() };
-    lightcraft_tiff::parse_ifd_at(bytes, at, mn.order, mn.base, false, &opts).ok().map(|(i, _)| i)
+    let opts = craft_tiff::ParseOptions { max_ifds: 4, max_depth: 1, follow_children: false, ..Default::default() };
+    craft_tiff::parse_ifd_at(bytes, at, mn.order, mn.base, false, &opts).ok().map(|(i, _)| i)
 }
 
 /// Black level of a body without ImageProcessing: the main note's `0x1012` BlackLevel (the mean of its four values)
@@ -154,7 +149,7 @@ pub(crate) fn cfa_from_data(d: &[u16], w: usize, a: Rect) -> Cfa {
             anti += (s1 - s2).unsigned_abs();
         }
     }
-    Cfa::bayer_static(if main < anti { "GRBG" } else { "RGGB" })
+    super::bayer_static(if main < anti { "GRBG" } else { "RGGB" })
 }
 
 /// Byte offsets of the stored rows of the two-field 12-bit layout, or `None` unless every condition holds
@@ -227,7 +222,7 @@ pub(crate) fn decode(bytes: &[u8], mode: Mode) -> Result<RawImage> {
         let d = if mode == Mode::Full || stated.is_none() { orfc::decode(src, w, h)? } else { Vec::new() };
         (RawData::U16(d), 12)
     } else if total >= (n as u64) * 2 {
-        let d = read_image(bytes, &info, tiff.order, Packing::Word16)?;
+        let d = read_word16(bytes, &info, tiff.order)?;
         (d, 16)
     } else if is_block16(w, n, total, chunks.len()) {
         let src = chunk_bytes(bytes, &chunks[0]).ok_or_else(|| RawError::Corrupt("ORF strip outside file".into()))?;
@@ -353,21 +348,11 @@ pub(crate) fn decode(bytes: &[u8], mode: Mode) -> Result<RawImage> {
     Ok(img)
 }
 
-/// The large preview JPEG referenced by CameraSettings `PreviewImageStart/Length` (relative to the note base).
-pub(crate) fn preview(bytes: &[u8]) -> Option<&[u8]> {
-    let tiff = Tiff::parse(bytes).ok()?;
-    let mn = maker_note(bytes, &tiff)?;
-    let cs = sub_ifd(bytes, &mn, CAMERA_SETTINGS)?;
-    let start = mn.base.checked_add(cs.u64(PREVIEW_START)?)? as usize;
-    let len = cs.u64(PREVIEW_LENGTH)? as usize;
-    bytes.get(start..start.checked_add(len)?.min(bytes.len()))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::vendor::EXIF_CFA_PATTERN;
-    use lightcraft_tiff::{ByteOrder, IfdBuilder, ImageData, TiffWriter};
+    use craft_tiff::{ByteOrder, IfdBuilder, ImageData, TiffWriter};
 
     fn orf(w: u32, h: u32, bits: u16, strip: Vec<u8>) -> Vec<u8> {
         orf_with(w, h, bits, strip, None)

@@ -13,7 +13,7 @@
 //! away, preserving the Bayer colour. The first two rows predict from the left; subsequent rows
 //! start from above, then use an edge predictor with a mean in low-gradient regions.
 
-use super::pef::Bits;
+use super::Bits;
 use crate::{MAX_SAMPLES, RawError, Result};
 
 const HEADER: &[u8] = &[0, 0, 0, 0, 1, 0, 0];
