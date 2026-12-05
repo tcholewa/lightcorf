@@ -57,7 +57,7 @@ must accompany any future release with its OFL notices. Platform packaging detai
 The local macOS app is named **Lightcorf.app**, with Lightcorf window and menu labels.
 For compatibility, the macOS bundle identifier remains `com.diffico.lightcraft.bw.coreimage`, with the existing
 LightCraft BW Core Image configuration and library paths. Internal crate names, CLI names and command
-IDs remain stable. Catalog format 15 upgrades prior fork formats 10 and 13 and cannot be opened by older builds. Use a separate test library
+IDs remain stable. Catalog format 16 upgrades prior fork formats 10, 13 and 15 and cannot be opened by older builds. Use a separate test library
 when evaluating the app; [local deployment records](docs/local-deployment.md) describe prior testing.
 
 ## Development and support

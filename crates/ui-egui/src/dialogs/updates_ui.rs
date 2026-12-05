@@ -38,6 +38,9 @@ pub(crate) fn check(app: &mut LightcraftApp) -> Result<Value, String> {
 pub(crate) fn tick(_app: &mut LightcraftApp, _ctx: &egui::Context) {}
 
 pub(crate) fn show(app: &mut LightcraftApp, ctx: &egui::Context) {
+    if craft::ui::runtime::measure::active(ctx) {
+        return;
+    }
     if app.updates_rt.manual_window_open {
         let mut open = true;
         egui::Window::new("Lightcorf Updates")

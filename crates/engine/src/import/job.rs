@@ -1,7 +1,7 @@
 // Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md.
 use super::commit::{How, Plan, Slot, Transfer, commit_prepared, name_family, run_transfers, system_clock};
 use super::defaults::fresh_camera_defaults;
-use super::files::{Seen, expand_knowing, probe_all, reusable_probes, sidecars_of};
+use super::files::{BrowsedFile, Seen, browsed_files_changed, expand_report_knowing, probe_all, reusable_probes, sidecars_of};
 use super::types::{FileFacts, ImportCandidate, ImportMode, ImportOptions, ImportReport, Kept, OnDeleted};
 use super::{HashMap, ListedFolders, MediaKind, Path, PathBuf, Photo, PhotoId, ProbeInfo, Session, Source};
 
@@ -33,6 +33,8 @@ pub struct ImportJob {
     mode: ImportMode,
     lib_dir: Option<PathBuf>,
     copy_root: Option<PathBuf>,
+    /// [`ImportOptions::backup`], when the import copies or moves.
+    backup_root: Option<PathBuf>,
     /// The library as it was when the import was set up, until it is looked up
     /// ([`ImportJob::look_up_library`], with the first files): setting an import up is the
     /// session's thread, and a table of a library of millions of photos takes seconds. With it,
@@ -40,7 +42,10 @@ pub struct ImportJob {
     /// as the options said when the import was set up).
     pub(super) library: Option<(lightcraft_catalog::Catalog, bool)>,
     /// path → (photo, a Local browse record?)
-    pub(super) by_path: HashMap<String, (PhotoId, bool)>,
+    pub(super) by_path: HashMap<String, (PhotoId, bool, Option<String>)>,
+    /// path → the size the record of a browsed (Local) file has: a file of another size has been replaced since
+    /// it was browsed ([`super::files::browsed_files_changed`])
+    local_sizes: HashMap<String, u64>,
     /// content hash → the photo that has it (`None`: a file earlier in this import)
     pub(super) by_hash: HashMap<String, Option<PhotoId>>,
     pub(super) probe: Option<crate::media::FileProbe>,
@@ -66,13 +71,16 @@ pub struct ImportJob {
 #[derive(Debug, Default)]
 pub struct Prepared {
     pub scanned: usize,
+    /// What [`ImportJob::prepare`]'s folder walk left out.
+    pub skipped: super::types::Skipped,
     pub(super) items: Vec<PreparedItem>,
 }
 
 #[derive(Debug)]
 pub(super) enum PreparedItem {
-    /// A Local (browsed) record imported for real.
-    Promote(PhotoId),
+    /// A Local (browsed) record imported for real; with what its file is now when the file was replaced since it was
+    /// browsed (the record is brought up to date).
+    Promote(PhotoId, Option<Box<ProbeInfo>>),
     Duplicate {
         path: String,
         existing: Option<PhotoId>,
@@ -93,6 +101,8 @@ pub(super) struct ReadyFile {
     pub(super) info: ProbeInfo,
     pub(super) sidecar: Option<crate::sidecar::SidecarData>,
     pub(super) placed: Option<crate::import_move::Placed>,
+    /// [`ImportOptions::backup`]: its backup copy, or why it has none. `None`: no backup asked for.
+    pub(super) backup: Option<Result<String, String>>,
 }
 
 impl Prepared {
@@ -136,7 +146,7 @@ impl Prepared {
                 items.push(item);
                 continue;
             };
-            let ReadyFile { path, stored, info, sidecar, placed } = *ready;
+            let ReadyFile { path, stored, info, sidecar, placed, backup } = *ready;
             let existing_path = paths.get(&normalize_import_path(&stored)).copied().or_else(|| paths.get(&normalize_import_path(&path)).copied());
             let existing_hash = info.content_hash.as_ref().and_then(|hash| hashes.get(hash).copied());
             if let Some(existing) = existing_path.or(existing_hash) {
@@ -151,11 +161,45 @@ impl Prepared {
                     file: Some(Box::new(FileFacts { meta: info.meta, captured: info.captured, orientation: info.orientation, sidecar })),
                 });
             } else {
-                items.push(PreparedItem::Ready(Box::new(ReadyFile { path, stored, info, sidecar, placed })));
+                items.push(PreparedItem::Ready(Box::new(ReadyFile { path, stored, info, sidecar, placed, backup })));
             }
         }
         self.items = items;
     }
+}
+
+/// Why `backup` can't be an import's backup folder ([`ImportOptions::backup`]), if it can't: the
+/// import doesn't copy or move (`transfer`: as asked; `mode`: in effect, Add in a library that keeps
+/// its files in its own storage), or the folder is the destination `root`, inside it, or holds it —
+/// a backup there could land on the main copies themselves and be counted as made.
+pub fn backup_folder_error(mode: ImportMode, transfer: bool, root: Option<&Path>, backup: &Path) -> Option<String> {
+    if !transfer {
+        return Some("a backup copy is made only when the photos are copied or moved (mode copy or move)".into());
+    }
+    if mode == ImportMode::Add {
+        return Some("this library keeps its photos in its own storage, so no backup copy can be made".into());
+    }
+    let root = root?;
+    // (compared resolved: absolute, links and `..` followed, also for a folder that doesn't exist yet,
+    // so `<root>/../bk` beside the destination is no overlap)
+    let (b, r) = (crate::import_move::compare_key(backup), crate::import_move::compare_key(root));
+    (b.starts_with(&r) || r.starts_with(&b))
+        .then(|| format!("the backup folder {} must be outside the destination {} and not contain it", backup.display(), root.display()))
+}
+
+/// Why `opts.backup` can't be this import's backup folder in `s`, if it can't ([`backup_folder_error`]
+/// with the mode and destination the import will use). `None` without a backup folder.
+pub fn backup_refusal(s: &Session, opts: &ImportOptions) -> Option<String> {
+    let backup = opts.backup.as_deref().map(str::trim).filter(|b| !b.is_empty())?;
+    let transfer = matches!(opts.mode, ImportMode::Copy | ImportMode::Move);
+    let mode = if transfer && s.library.as_ref().is_some_and(|l| !l.on_disk) { ImportMode::Add } else { opts.mode };
+    let root = opts
+        .destination
+        .as_deref()
+        .filter(|d| !d.trim().is_empty())
+        .map(PathBuf::from)
+        .or_else(|| s.library.as_ref().filter(|l| l.on_disk).map(|l| l.dir.join("Originals")));
+    backup_folder_error(mode, transfer, root.as_deref(), Path::new(backup))
 }
 
 fn normalize_import_path(path: &str) -> String {
@@ -188,6 +232,10 @@ impl ImportJob {
         if matches!(mode, ImportMode::Copy | ImportMode::Move) && copy_root.is_none() {
             return Err(crate::EngineError::Other("copying or moving needs a destination folder or an open library".into()));
         }
+        let backup_root = opts.backup.as_deref().map(str::trim).filter(|b| !b.is_empty()).map(PathBuf::from);
+        if let Some(e) = backup_refusal(s, &opts) {
+            return Err(crate::cmd::bad("library.import", e));
+        }
         let fresh = opts.on_deleted == OnDeleted::Fresh;
         Ok(ImportJob {
             seq: Some(opts.rename_start.max(1)),
@@ -195,8 +243,10 @@ impl ImportJob {
             mode,
             lib_dir,
             copy_root,
+            backup_root,
             library: Some((s.catalog.clone(), fresh)),
             by_path: HashMap::new(),
+            local_sizes: HashMap::new(),
             by_hash: HashMap::new(),
             probe: s.media.file_probe.clone(),
             file_bytes: s.media.file_bytes.clone(),
@@ -216,8 +266,10 @@ impl ImportJob {
     /// with the names and outcomes of one after another. Nothing in the catalog changes. Stops
     /// before the next file once `cancel` is set.
     pub fn prepare(&mut self, paths: &[String], cancel: &std::sync::atomic::AtomicBool) -> Prepared {
-        let files = self.expand(paths);
-        self.prepare_files(files, cancel)
+        let found = self.expand_report(paths);
+        let mut prepared = self.prepare_files(found.files, cancel);
+        prepared.skipped = super::types::Skipped { unreadable: found.unreadable, unsupported: found.unsupported };
+        prepared
     }
 
     /// Hand the job the folders the review that started it listed ([`ScanOutput::listed`]).
@@ -230,12 +282,17 @@ impl ImportJob {
     /// Expand `paths` (folders recursively, the library's own folder skipped) into the files an
     /// import would handle; counted in [`ImportJob::total`].
     pub fn expand(&mut self, paths: &[String]) -> Vec<String> {
+        self.expand_report(paths).files
+    }
+
+    /// [`ImportJob::expand`], with what the folder walk left out.
+    fn expand_report(&mut self, paths: &[String]) -> super::Expansion {
         // (a file the review listed is a file: no round trip to a share to ask)
         let mut listed = std::mem::take(&mut self.listed);
         let mut walked = ListedFolders::default();
         // (the folders' times are looked at now, not as an earlier batch found them)
         listed.new_batch();
-        let (files, _) = expand_knowing(
+        let found = expand_report_knowing(
             paths,
             self.lib_dir.as_deref(),
             crate::walk::Limits::default(),
@@ -249,8 +306,8 @@ impl ImportJob {
         listed.absorb(walked);
         listed.forget_files();
         self.listed = listed;
-        self.total.fetch_add(files.len(), std::sync::atomic::Ordering::Relaxed);
-        files
+        self.total.fetch_add(found.files.len(), std::sync::atomic::Ordering::Relaxed);
+        found
     }
 
     /// When the import started ([`Session::clock`]), for [`commit_prepared`].
@@ -270,13 +327,70 @@ impl ImportJob {
                 continue;
             }
             if let Source::File { path } = &p.source {
-                self.by_path.insert(path.clone(), (p.id, p.local));
+                self.by_path.insert(path.clone(), (p.id, p.local, p.content_hash.clone()));
+                if p.local {
+                    self.local_sizes.insert(path.clone(), p.file_size);
+                }
             }
-            if let Some(h) = &p.content_hash {
+            // (a copy that was only browsed in Local isn't in the library)
+            if !p.local
+                && let Some(h) = &p.content_hash
+            {
                 self.by_hash.insert(h.clone(), Some(p.id));
             }
         }
         Some(library)
+    }
+
+    /// The batch's files the library already knows of, by path: a duplicate, a browsed file promoted (or a replaced
+    /// one probed again, noted in `changed`), the others left in `todo` to be probed.
+    fn sort_by_library(
+        &mut self,
+        files: Vec<String>,
+        verdicts: Vec<Option<BrowsedFile>>,
+        local: bool,
+        out: &mut Prepared,
+        changed: &mut HashMap<String, PhotoId>,
+        todo: &mut Vec<String>,
+    ) {
+        use std::sync::atomic::Ordering::Relaxed;
+        for (f, verdict) in files.into_iter().zip(verdicts) {
+            match self.by_path.get(f.as_str()).cloned() {
+                Some((id, true, hash)) if !local => match verdict {
+                    // ✕ before its size was looked at: nothing is decided about it, so it isn't promoted
+                    Some(BrowsedFile::Unchecked) => {}
+                    Some(BrowsedFile::Changed) => {
+                        changed.insert(f.clone(), id);
+                        todo.push(f);
+                    }
+                    Some(BrowsedFile::Unchanged) | None => {
+                        out.items.push(self.promote_browsed(f, id, hash));
+                        self.done.fetch_add(1, Relaxed);
+                    }
+                },
+                Some((id, _, _)) => {
+                    out.items.push(PreparedItem::Duplicate { path: f, existing: Some(id), reason: "path", hash: None, file: None });
+                    self.done.fetch_add(1, Relaxed);
+                }
+                None => todo.push(f),
+            }
+        }
+    }
+
+    /// A browsed file this import brings into the library (its size unchanged): a duplicate of a library photo with
+    /// the same content, or promoted (and from then on the library's).
+    fn promote_browsed(&mut self, f: String, id: PhotoId, hash: Option<String>) -> PreparedItem {
+        // a library photo with the same content comes first, and a file promoted earlier
+        // (here or in a previous batch) counts as the library's from then on
+        if let Some(h) = &hash {
+            if let Some(existing) = self.by_hash.get(h) {
+                return PreparedItem::Duplicate { path: f, existing: *existing, reason: "content", hash, file: None };
+            }
+            self.by_hash.insert(h.clone(), Some(id));
+        }
+        // a file that was only browsed (Local) joins the library when it is imported for real
+        self.by_path.insert(f, (id, false, hash));
+        PreparedItem::Promote(id, None)
     }
 
     /// [`ImportJob::prepare`] for files [`ImportJob::expand`] returned.
@@ -287,23 +401,18 @@ impl ImportJob {
         self.listed.new_batch();
         let opts = self.opts.clone();
         let mode = self.mode;
-        let mut out = Prepared { scanned: files.len(), items: Vec::new() };
+        let mut out = Prepared { scanned: files.len(), ..Default::default() };
         let mut todo = Vec::new();
-        for f in files {
-            match self.by_path.get(f.as_str()).copied() {
-                Some((id, true)) if !opts.local => {
-                    // a file that was only browsed (Local) joins the library when it is imported for real
-                    self.by_path.insert(f, (id, false));
-                    out.items.push(PreparedItem::Promote(id));
-                    self.done.fetch_add(1, Relaxed);
-                }
-                Some((id, _)) => {
-                    out.items.push(PreparedItem::Duplicate { path: f, existing: Some(id), reason: "path", hash: None, file: None });
-                    self.done.fetch_add(1, Relaxed);
-                }
-                None => todo.push(f),
-            }
-        }
+        // browsed files replaced since: probed again with `todo`, their records brought up to date as they join the library
+        let mut changed: HashMap<String, PhotoId> = HashMap::new();
+        // the sizes of the browsed files this import would promote, looked at together before they are decided one by one
+        // (a file promoted in an earlier batch isn't asked about again; one path twice in a batch is, and its second answer is unused)
+        let is_browsed = |f: &String| !opts.local && matches!(self.by_path.get(f.as_str()), Some((_, true, _)));
+        let browsed: Vec<(&str, u64)> =
+            files.iter().filter(|f| is_browsed(f)).map(|f| (f.as_str(), self.local_sizes.get(f.as_str()).copied().unwrap_or(0))).collect();
+        let mut looked_at = browsed_files_changed(&browsed, cancel).into_iter();
+        let verdicts: Vec<Option<BrowsedFile>> = files.iter().map(|f| is_browsed(f).then(|| looked_at.next()).flatten()).collect();
+        self.sort_by_library(files, verdicts, opts.local, &mut out, &mut changed, &mut todo);
 
         // files a preceding scan already probed are not read again (a network share is slow to read),
         // as long as they are still there, as they were: a file gone or changed since is probed again
@@ -374,6 +483,19 @@ impl ImportJob {
             // when the import makes a record of it, once it is read as a file import reads it)
             let duplicate_of =
                 info.content_hash.as_ref().filter(|_| !opts.local).and_then(|h| self.by_hash.get(h).map(|existing| (h.clone(), *existing)));
+            // a browsed file replaced since it was browsed, and not a copy of what the library has: its record takes what the
+            // file is now (size, dimensions, content) as it joins the library
+            if duplicate_of.is_none()
+                && let Some(id) = changed.remove(&path)
+            {
+                if let Some(h) = &info.content_hash {
+                    self.by_hash.insert(h.clone(), Some(id));
+                }
+                self.by_path.insert(path, (id, false, info.content_hash.clone()));
+                self.done.fetch_add(1, Relaxed);
+                plan.slots.push(Slot::Item(PreparedItem::Promote(id, Some(Box::new(info)))));
+                continue;
+            }
             // the XMP sidecar (or a file's embedded XMP), read before copying: its capture time files
             // and names the copy when the file itself has none (a skipped duplicate needs only that time)
             let raw = info.kind == MediaKind::Raw;
@@ -464,6 +586,7 @@ impl ImportJob {
                     };
                     let folders = opts.organize.folders(&q);
                     let dir = folders.iter().fold(root.to_path_buf(), |d, f| d.join(f));
+                    let backup = self.backup_root.clone().map(|b| (root.to_path_buf(), b));
                     // the name this file gets depends on what a pending transfer of a like-named file
                     // into the same folder ends up with: that one goes first
                     let as_named = name.as_deref().unwrap_or(if own.is_empty() { "photo" } else { own.as_str() });
@@ -489,7 +612,7 @@ impl ImportJob {
                     // (transfers of one folder and name family can take each other's names, so they never run together)
                     plan.pending_families.insert(family);
                     plan.pending_hashes.extend(info.content_hash.clone());
-                    plan.transfers.push(Transfer { path, info, sidecar, dir, how, dng });
+                    plan.transfers.push(Transfer { path, info, sidecar, dir, how, dng, backup });
                     continue;
                 }
                 (ImportMode::Move, _) => {
@@ -503,7 +626,12 @@ impl ImportJob {
                 self.by_hash.insert(h.clone(), None);
             }
             self.done.fetch_add(1, Relaxed);
-            plan.slots.push(Slot::Item(PreparedItem::Ready(Box::new(ReadyFile { path, stored, info, sidecar, placed: None }))));
+            // (a file already inside the destination or the library is added where it is: nothing was copied to back up)
+            let backup = self
+                .backup_root
+                .as_ref()
+                .map(|_| Err("already inside the destination or the library: added where it is, so no backup copy was made".into()));
+            plan.slots.push(Slot::Item(PreparedItem::Ready(Box::new(ReadyFile { path, stored, info, sidecar, placed: None, backup }))));
         }
         self.run_plan(&mut plan, &mut out, cancel);
         out
@@ -582,6 +710,8 @@ impl Session {
             slide: None,
             preview_cut: None,
             display_fit: None,
+            ai_defringe: None,
+            curve_input: None,
         };
         let embedded = match (&self.media.preview_loader, c.kind) {
             (Some(l), MediaKind::Raw) => Some((c.path.clone(), l.clone(), edge)),
