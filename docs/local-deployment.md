@@ -1,9 +1,62 @@
 <!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # Local macOS installations
 
-> **Last updated:** 2026-11-26
+> **Last updated:** 2026-12-05
 
-## INSTALL.4 — current Lightcorf installation (2026-11-26)
+## INSTALL.5 — current Lightcorf installation (2026-12-05)
+
+**Lightcorf 0.22.0**, source `aa0a2dda7`, is installed at
+`~/Applications/Lightcorf.app`, replacing 0.21.1. It is the ARM64 HEIF/fonts build of upstream
+main `cf15fb888` plus the retained fork changes. All 24 bundle files match the staged bundle;
+the app and RAW helper pass strict ad-hoc signatures. Launch Services was refreshed. Bundle ID
+remains `com.diffico.lightcraft.bw.coreimage`.
+
+The intact 0.21.1 rollback app is retained at
+`target/install-lightcorf-20261205/backups/Lightcorf-0.21.1.app-backup`, with verified strict
+signature. The same backup directory holds fresh copies of the active library (1,406 files),
+settings (63 files) and macOS preferences. Existing library and configuration paths are unchanged;
+personal libraries were not opened during acceptance and original samples are untouched.
+
+Installed acceptance passed five supplied Olympus/OM ORFs, pinned iPhone XS RAW DNG and
+iPhone 12 Pro ProRAW through Core Image → Native → Core Image across three launches. Imports,
+Tri-X, sharpening 15, Reset/undo, virtual copies, sensor-only command rejection in Core Image
+mode, About/Updates dialogs and processor switching pass. All 24 installed JPEG/PNG exports
+succeed; the seven Core Image JPEGs and primary PNG are byte-identical after the processor round
+trip. No sample falls back to a camera preview. Metal (`Apple M1 Max (Metal)`) remained active
+without GPU fallback across all three launches (frame times 2.11–2.33 ms; acceptance samples, not
+a controlled benchmark). The test app is closed and the installed copy is ready for normal use.
+
+| Artifact | Location |
+|---|---|
+| Installed app | `~/Applications/Lightcorf.app` |
+| Build log | `target/upstream-sync-20261205/package.log` |
+| Verified 0.22.0 archive | `target/upstream-sync-20261205/Lightcorf-0.22.0-arm64.zip` |
+| Installation, backups and installed acceptance | `target/install-lightcorf-20261205/` |
+
+Archive SHA-256: `97fb4c4fb79c56a964e0d7f0b083aad940f1b925d00863ee451b195e649afdcb`. Build inputs:
+Rust 1.99.1, pinned Cargo.lock and craft-fonts `b076417`. This is a local Mac build, not a
+notarized binary release.
+
+## SYNC.8 — source update (2026-12-05)
+
+Upstream main `cf15fb888` (workspace 0.22.0), 456 commits after `2755f24de`, is integrated on
+`lightcorf` as `aa0a2dda7`. The recovery branch is `backup/lightcorf-before-update-20261205` at
+`bfb5c01f4`. Prior history is retained.
+
+The merge preserves Core Image/Native switching, metadata and import Reset baselines, backend
+cache isolation, the fork's exact-reference compressed ORF decoder, ORI discovery, Tri-X, advanced
+CPU/GPU analog grain, sharpening 15 and source-only update guidance (with Lightcorf branding
+migrated to upstream's `AboutDialog` and Core Image DNG export guard ported to
+`crates/ui-egui/src/dialogs/export/core.rs`). The combined catalog format is 16 (upstream 15 with
+per-photo denoiser selection, previous fork 15); the render cache is 92 and smart-preview encoding
+is 5. Verification passed `cargo check --workspace --all-targets`, `rustfmt`, `xtask` parity /
+layers / assets / roots, and tests for `lightcraft-catalog`, `lightcraft-develop`,
+`lightcraft-pipeline`, `lightcraft-raw-coreimage`, `lightcraft-engine` (2,215 passed),
+`lightcraft-ui-egui` (32 targeted tests) and `lightcraft` (138 passed).
+
+## INSTALL.4 — previous Lightcorf installation (2026-11-26)
+
+Historical installation record; superseded by INSTALL.5 above.
 
 **Lightcorf 0.21.1**, source `f990571aeb99a47e8636a1a69fb5857714c8a1d3`, is installed at
 `~/Applications/Lightcorf.app`, replacing 0.18.0. It is the ARM64 HEIF/fonts build of upstream
@@ -625,6 +678,7 @@ is explicitly requested. The everyday app needs no restoration.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-05 | minor | SYNC.8 / INSTALL.5: integrate upstream 0.22.0 (`cf15fb888`), retain fork ORF/Core Image/grain/Tri-X/sharpening 15, build signed ARM64 HEIF/fonts app, replace 0.21.1 with rollback/data backups and pass installed 7-sample acceptance |
 | 2026-11-26 | minor | SYNC.7 / INSTALL.4: integrate upstream 0.21.1 (`2755f24de`), retain fork ORF/Core Image/grain/Tri-X/sharpening 15, build signed ARM64 HEIF/fonts app, replace 0.18.0 with rollback/data backups and pass installed 7-sample acceptance |
 | 2026-11-02 | minor | INSTALL.2: replace 0.15.0 with verified 0.17.0, preserve data and rollback copies, verify installed ORF/iPhone acceptance and byte-identical staged exports |
 | 2026-11-02 | minor | SYNC.5: upstream 0.17.0 integration, signed ARM64 HEIF/fonts build and verified ORF/iPhone RAW/ProRAW processor-restart acceptance; installed 0.15.0 retained |

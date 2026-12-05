@@ -1,7 +1,7 @@
 <!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # Lightcraft BW Core Image (experimental macOS branch)
 
-Last updated: 2026-11-26. Task: SYNC.7 / INSTALL.4. Branch: `lightcorf`.
+Last updated: 2026-12-05. Task: SYNC.8 / INSTALL.5. Branch: `lightcorf`.
 
 This branch defaults to Apple's CIRAWFilter (macOS 12+) and offers LightCraft Native (Rust) in
 Settings → Performance → RAW processing.
@@ -39,7 +39,7 @@ reconnected and reloaded. Cache identities include the active backend and source
 smart preview from the other backend is rejected. Older native cache names are invalidated; reconnect
 originals to regenerate proxies before taking them offline.
 
-Catalog format **15** includes the journal operation first added in fork format 10 (and carried through format 13) to preserve an older photo's implicit import/Reset look
+Catalog format **16** includes the journal operation first added in fork format 10 (and carried through formats 13 and 15) to preserve an older photo's implicit import/Reset look
 before replacing decoder facts. Older libraries upgrade on opening; older app builds refuse the upgraded
 library. Keep a library backup when testing alongside an earlier build.
 
@@ -97,6 +97,22 @@ fields are optional for old records. `photo.inspect` includes backend capabiliti
 include recipe, decoder and OS build. On an OS/recipe change RAW records are re-probed, including
 previously supported records; settings/history are kept. Reopening an old library in this branch can
 change its RAW appearance: use the isolated library, not the existing BW library.
+
+## Upstream 0.22.0 integration
+
+SYNC.8 integrates upstream main `cf15fb888` (2026-12-05), 456 commits after the 0.21.1 pin.
+Core Image/Native restart selection, metadata refresh, saved edits and import looks, isolated
+caches, the exact-reference compressed ORF decoder, Tri-X and advanced CPU/GPU analog grain
+remain in place. The combined render cache version is 92 and smart-preview encoding is 5 (combining
+upstream's Apple ProRAW profile curve v4 with fork RAW backend provenance). Catalog format 16
+combines upstream per-photo denoiser selection (v15) with the fork's `Op::SetImportLook`
+(previous fork formats 10, 13 and 15).
+
+The signed ARM64 HEIF/fonts build from `aa0a2dda7` is installed as Lightcorf 0.22.0, replacing
+0.21.1. Installed seven-sample ORF/iPhone acceptance passed all three processor launches with 24
+exports, byte-identical Core Image round trips, preserved edits/history/virtual copies/Reset 15
+and Metal active without fallback. The 0.21.1 rollback bundle and fresh library/settings backups
+remain available; see [local deployment](local-deployment.md).
 
 ## Upstream 0.21.1 integration
 
@@ -300,6 +316,7 @@ The verified installation, independent defaults and preserved BW files are recor
 
 | Date | Task | Change |
 |---|---|---|
+| 2026-12-05 | SYNC.8 / INSTALL.5 | Upstream 0.22.0 (`cf15fb888`); retain fork ORF/Core Image/grain/Tri-X/sharpening 15; catalog format 16, cache 92, smart preview v5; install signed ARM64 0.22.0 over 0.21.1 and pass installed 7-sample restart acceptance |
 | 2026-11-26 | SYNC.7 / INSTALL.4 | Upstream 0.21.1 (`2755f24de`); retain fork ORF/Core Image/grain/Tri-X/sharpening 15; catalog format 15, cache 88; install signed ARM64 0.21.1 over 0.18.0 and pass installed 7-sample restart acceptance |
 | 2026-11-06 | INSTALL.3 | Install verified 0.18.0 over 0.17.0; ORF/iPhone restart acceptance, byte-identical staged/installed exports, data and rollback verification |
 | 2026-11-06 | SYNC.6 | Upstream 0.18.0; retain RAW policies and fork ORF/grain/preset; catalog format 13 combines upstream storage and prior fork format 10 |
