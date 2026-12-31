@@ -217,11 +217,12 @@ Ranked toward beta; detail in [docs/roadmap.md](docs/roadmap.md), gaps in [docs/
 
 | Date | Change | Summary |
 |---|---|---|
-| 2026-11-08 | patch | Catalog loader refuses an unknown layout (unrecognized `catalog.snap` key or a `segments/` folder) before any write, #3962; headline numbers unchanged |
-| 2026-11-15 | minor | Lens Blur with AI subject focus and per-mask bokeh; survey tiles fit the photos' shapes and glide to their new places; direct import of Lightroom backup zips (#2592); legacy shutter repair in virtual copies; the opened-library folder-safety fix; v0.21.0 and v0.21.1 released; craft-libs cutover for TIFF/JPEG/JXL/GIF/PSD/HEIF/raw, metadata and gain maps, plus a security-hardening batch; headline numbers not re-measured |
-| 2026-11-03 | minor | New Sky selections prefer SAM 3 and use legacy detection when it is not installed, including mask components; existing edits keep their rendering. AI gap remains open; headline numbers unchanged |
+| 2026-12-31 | minor | SYNC.9: integrate upstream v0.24.0 (`f75ce2127`); preserve fork RAW processing, verified ORF, Tri-X, grain and sharpening defaults; catalog format 31 upgrades upstream v30 and prior fork formats; render cache 103; readiness not reassessed |
+| 2026-12-05 | minor | SYNC.8: integrate upstream 0.22.0 (`cf15fb888`); preserve fork RAW processing, verified ORF, Tri-X, grain and sharpening defaults; catalog format 16, render cache 92; readiness not reassessed |
 | 2026-11-26 | minor | SYNC.7: integrate upstream 0.21.1; preserve fork RAW processing, verified ORF, Tri-X, grain and sharpening defaults; catalog format 15 upgrades prior fork formats 10 and 13; readiness not reassessed |
 | 2026-11-15 | minor | Lens Blur with AI subject focus and per-mask bokeh; survey tiles fit the photos' shapes and glide to their new places; direct import of Lightroom backup zips (#2592); legacy shutter repair in virtual copies; the opened-library folder-safety fix; v0.21.0 and v0.21.1 released; craft-libs cutover for TIFF/JPEG/JXL/GIF/PSD/HEIF/raw, metadata and gain maps, plus a security-hardening batch; headline numbers not re-measured |
+| 2026-11-08 | patch | Catalog loader refuses an unknown layout (unrecognized `catalog.snap` key or a `segments/` folder) before any write, #3962; headline numbers unchanged |
+| 2026-11-03 | minor | New Sky selections prefer SAM 3 and use legacy detection when it is not installed, including mask components; existing edits keep their rendering. AI gap remains open; headline numbers unchanged |
 | 2026-11-06 | minor | SYNC.6: integrate upstream 0.18.0; preserve fork RAW processing, verified ORF, Tri-X, grain and sharpening defaults; catalog format 13 upgrades previous fork format 10; readiness not reassessed |
 | 2026-11-02 | minor | SYNC.5: integrate upstream 0.17.0; preserve fork RAW processors, ORF, Tri-X, advanced grain and sharpening defaults; readiness not reassessed |
 | 2026-10-30 | minor | SYNC.4: upstream `445dd310` (0.15.0), egui 0.37 and reorganized modules; retain Core Image/Native switching, ORF, advanced grain, Tri-X and sharpening 15; source-only fork updates; readiness not reassessed |

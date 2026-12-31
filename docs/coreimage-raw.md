@@ -316,6 +316,7 @@ The verified installation, independent defaults and preserved BW files are recor
 
 | Date | Task | Change |
 |---|---|---|
+| 2026-12-31 | SYNC.9 / INSTALL.6 | Upstream v0.24.0 (`f75ce2127`); retain fork ORF/Core Image/grain/Tri-X/sharpening 15; catalog format 31, cache 103; install signed ARM64 0.24.0 over 0.22.0 and verify strict signatures, Core Image worker, and Metal |
 | 2026-12-05 | SYNC.8 / INSTALL.5 | Upstream 0.22.0 (`cf15fb888`); retain fork ORF/Core Image/grain/Tri-X/sharpening 15; catalog format 16, cache 92, smart preview v5; install signed ARM64 0.22.0 over 0.21.1 and pass installed 7-sample restart acceptance |
 | 2026-11-26 | SYNC.7 / INSTALL.4 | Upstream 0.21.1 (`2755f24de`); retain fork ORF/Core Image/grain/Tri-X/sharpening 15; catalog format 15, cache 88; install signed ARM64 0.21.1 over 0.18.0 and pass installed 7-sample restart acceptance |
 | 2026-11-06 | INSTALL.3 | Install verified 0.18.0 over 0.17.0; ORF/iPhone restart acceptance, byte-identical staged/installed exports, data and rollback verification |

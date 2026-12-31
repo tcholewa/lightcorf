@@ -103,6 +103,7 @@ the `lightcraft-gpu` tests once per backend with a hardware adapter (`LIGHTCRAFT
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-31 | minor | SYNC.9: integrate upstream v0.24.0 (`f75ce2127`); preserve fork RAW processing, verified ORF, Tri-X, grain and sharpening defaults; catalog format 31, render cache 103 |
 | 2026-11-06 | minor | SYNC.6: integrate upstream 0.18.0; preserve fork RAW processing, verified ORF, Tri-X, grain and sharpening defaults; catalog format 13 upgrades previous fork format 10; readiness not reassessed |
 | 2026-11-02 | minor | SYNC.5: upstream 0.17.0; retain RAW processor provenance and stored import looks through import, export and catalog validation; cache version 73 |
 | 2026-10-30 | minor | SYNC.4: upstream `445dd310` (0.15.0), egui 0.37 and reorganized modules; retain Core Image/Native switching, ORF, advanced grain, Tri-X and sharpening 15; source-only fork updates; readiness not reassessed |

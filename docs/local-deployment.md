@@ -3,6 +3,36 @@
 
 > **Last updated:** 2026-12-31
 
+## INSTALL.6 — current Lightcorf installation (2026-12-31)
+
+**Lightcorf 0.24.0**, source `22e29db12`, is installed at
+`~/Applications/Lightcorf.app`, replacing 0.22.0. It is the ARM64 HEIF/fonts build of upstream
+release `v0.24.0` (`f75ce2127`) plus the retained fork changes, bundling `Lightcorf`,
+`lightcraft-raw-worker`, and `lightcraft-cli`. All 25 bundle files match the staged bundle;
+the app, CLI, and RAW helper pass strict ad-hoc signatures. Launch Services was refreshed.
+Bundle ID remains `com.diffico.lightcraft.bw.coreimage`.
+
+The intact 0.22.0 rollback app is retained at
+`target/install-lightcorf-20261231/backups/Lightcorf-0.22.0.app-backup`, with verified strict
+signature. Existing library and configuration paths are unchanged; personal libraries were not
+opened during smoke verification.
+
+Installed scratch-library verification confirmed `lightcraft-cli 0.24.0`, Core Image active
+(`coreimage-linear-rec2020-v1:26C62`, strict mode, both `coreimage` and `native` available),
+and Metal (`Apple M1 Max (Metal)`) active with no GPU fallback. The test app was closed
+afterward and the installed copy is ready for normal use.
+
+| Artifact | Location |
+|---|---|
+| Installed app | `~/Applications/Lightcorf.app` |
+| Build log | `target/upstream-sync-20261231/package.log` |
+| Verified 0.24.0 archive | `target/upstream-sync-20261231/Lightcorf-0.24.0-arm64.zip` |
+| Rollback backup & hash manifests | `target/install-lightcorf-20261231/` |
+
+Archive SHA-256: `8e32b82334d0ed5c81f7ded14eec99f7967bbd55340b6f800c90207bfbf3f8d1`. Build inputs:
+Rust 1.99.1, pinned Cargo.lock and craft-fonts `b076417`. This is a local Mac build, not a
+notarized binary release.
+
 ## SYNC.9 — source update (2026-12-31)
 
 Upstream release `v0.24.0` (`f75ce2127`, 4,995 commits after `cf15fb888`) is integrated on
