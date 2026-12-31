@@ -9,10 +9,12 @@
 //! Missing files are reported as skipped.
 
 use lightcraft_raw::{RawData, RawFormat, decode, embedded_preview, probe, probe_info};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 fn corpus() -> PathBuf {
-    std::env::var_os("LIGHTCRAFT_CORPUS").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
+    std::env::var_os("LIGHTCRAFT_CORPUS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| lightcraft_testkit::manifest_dir(env!("CARGO_MANIFEST_DIR")).join("../../corpus"))
 }
 
 /// Green of the decoded mosaic against the camera's embedded JPEG on a `gw × gh` grid of the active area.
@@ -112,9 +114,10 @@ fn olympus_and_samsung_bodies_decode_like_the_camera_jpeg() {
 
 // Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md.
 /// Lightcorf retains its verified compressed ORF decoder (`crates/raw/src/vendor/orfc.rs`): both
-/// sensor decode and header probe succeed and agree, while embedded previews remain available.
+/// sensor decode and header probe succeed and agree, while normalization and embedded previews
+/// remain available.
 #[test]
-fn compressed_olympus_bodies_are_unsupported_with_embedded_previews() {
+fn shared_compressed_olympus_bodies_normalize_with_embedded_previews() {
     for name in ["orf-olympus-em1.orf", "orf-olympus-em10iii.orf"] {
         let path = corpus().join("raw").join(name);
         let Ok(bytes) = std::fs::read(&path) else {
@@ -125,6 +128,10 @@ fn compressed_olympus_bodies_are_unsupported_with_embedded_previews() {
         let raw = decode(&bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
         raw.validate().unwrap();
         assert_eq!(raw.info(), probe_info(&bytes).unwrap(), "{name}: probe and decode disagree");
+        let normalized = raw.normalized().unwrap();
+        assert!(normalized.cfa.is_some(), "{name}: Bayer data survives the app adapter");
+        assert!(normalized.data.iter().all(|v| v.is_finite()), "{name}: normalized values are finite");
+        assert!(normalized.data.iter().any(|v| *v > 0.01), "{name}: normalized sensor signal is present");
         let jpeg = embedded_preview(&bytes).unwrap_or_else(|| panic!("{name}: no camera JPEG"));
         assert!(jpeg.starts_with(&[0xff, 0xd8]) && jpeg.ends_with(&[0xff, 0xd9]), "{name}: invalid camera JPEG");
     }

@@ -3,7 +3,8 @@
 # Build, sign and (optionally) notarize the macOS release artifacts:
 #
 #   $DIST/lightcraft-<version>-macos-<arch>.dmg          Lightcorf.app on a drag-to-Applications DMG
-#   $DIST/lightcraft-cli-<version>-macos-<arch>.zip      the headless CLI
+#                                                       (with lightcraft-cli inside, beside the app)
+#   $DIST/lightcraft-cli-<version>-macos-<arch>.zip      the headless CLI on its own
 #
 # Usage: packaging/macos/package.sh [--arch universal|aarch64|x86_64] [--skip-build] [--app-only]
 # Fonts: use CRAFT_FONTS_DIR or ../craft-fonts; download the pinned checkout if absent.
@@ -70,11 +71,25 @@ fi
 
 rm -rf "$WORK"
 mkdir -p "$WORK/bin"
+case "$ARCH" in
+  universal) want_archs="arm64 x86_64" ;;
+  aarch64)   want_archs="arm64" ;;
+  x86_64)    want_archs="x86_64" ;;
+esac
 for bin in lightcraft lightcraft-cli lightcraft-raw-worker; do
   inputs=()
   for t in "${TARGETS[@]}"; do inputs+=("$CARGO_TARGET_DIR/$t/release/$bin"); done
-  lipo -create -output "$WORK/bin/$bin" "${inputs[@]}"
+  if [[ "${#inputs[@]}" -eq 1 ]]; then
+    cp "${inputs[0]}" "$WORK/bin/$bin"
+  else
+    lipo -create -output "$WORK/bin/$bin" "${inputs[@]}"
+  fi
   lipo -info "$WORK/bin/$bin"
+  have_archs="$(lipo -archs "$WORK/bin/$bin" | tr ' ' '\n' | awk 'NF' | sort | paste -sd ' ' -)"
+  if [[ "$have_archs" != "$want_archs" ]]; then
+    echo "error: $bin architectures mismatch (want: $want_archs, has: $have_archs)" >&2
+    exit 1
+  fi
 done
 
 # ---- signing helpers ---------------------------------------------------------------------------
@@ -125,6 +140,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Executable and icon carry the display name (CFBundleExecutable / CFBundleIconFile).
 cp "$WORK/bin/lightcraft" "$APP/Contents/MacOS/Lightcorf"
 cp "$WORK/bin/lightcraft-raw-worker" "$APP/Contents/MacOS/lightcraft-raw-worker"
+cp "$WORK/bin/lightcraft-cli" "$APP/Contents/MacOS/lightcraft-cli"
 cp "$ROOT/assets/app-icon/lightcraft.icns" "$APP/Contents/Resources/LightCraft.icns"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
   -e "s/@BUILD_SHA@/${LIGHTCRAFT_BUILD_SHA:-unknown}/g" \
@@ -141,8 +157,9 @@ cp "$ROOT/assets/fonts/OFL-Inter.txt" "$APP/Contents/Resources/Licenses/OFL-Inte
 xattr -cr "$APP"
 
 # Sign inside-out: nested code first, then the bundle itself (no --deep on the final signature).
-# Sign the isolated RAW helper before the main executable and bundle.
+# Sign the isolated RAW helper and bundled CLI before the main executable and bundle.
 sign --options runtime "$APP/Contents/MacOS/lightcraft-raw-worker"
+sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/lightcraft-cli"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/Lightcorf"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
@@ -254,6 +271,13 @@ ditto -c -k --keepParent "$CLI_DIR" "$CLI_ZIP"
 # A bare Mach-O can't carry a stapled ticket; Gatekeeper looks the notarization up online.
 if [[ "$NOTARIZE" = 1 ]]; then notarize "$CLI_ZIP"; fi
 
-"$WORK/bin/lightcraft-cli" --version
+HOST_ARCH="$(uname -m)"
+if [[ "$ARCH" = universal || ( "$ARCH" = aarch64 && "$HOST_ARCH" = arm64 ) || ( "$ARCH" = x86_64 && "$HOST_ARCH" = x86_64 ) ]]; then
+  "$WORK/bin/lightcraft-cli" --version
+elif [[ "$ARCH" = x86_64 ]] && arch -x86_64 /usr/bin/true 2>/dev/null; then
+  arch -x86_64 "$WORK/bin/lightcraft-cli" --version
+else
+  warn "macOS: skipped lightcraft-cli --version (cannot execute $ARCH binary on $HOST_ARCH host without Rosetta)"
+fi
 echo "==> done"
 ls -lh "$DMG" "$CLI_ZIP"

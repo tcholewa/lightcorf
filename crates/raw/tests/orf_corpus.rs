@@ -165,7 +165,8 @@ fn olympus_and_om_sensor_pixels_match_independent_reference() {
             }
             Err(e) => panic!("{}: {e}", path.display()),
         };
-        assert_eq!(format!("{:x}", Sha256::digest(&bytes)), input_hash, "{name}: fixture identity");
+        let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        assert_eq!(hex(&Sha256::digest(&bytes)), input_hash, "{name}: fixture identity");
         let raw = decode(&bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(raw.format, RawFormat::Orf);
         raw.validate().unwrap();
@@ -181,7 +182,7 @@ fn olympus_and_om_sensor_pixels_match_independent_reference() {
             }
             hash.update(&block[..chunk.len() * 2]);
         }
-        assert_eq!(format!("{:x}", hash.finalize()), pixel_hash, "{name}: sensor pixels differ");
+        assert_eq!(hex(&hash.finalize()), pixel_hash, "{name}: sensor pixels differ");
         assert!(raw.wb_multipliers.is_some(), "{name}: missing as-shot WB");
         assert!(raw.white_at(0) > raw.black.mean(), "{name}: invalid sensor levels");
         eprintln!(

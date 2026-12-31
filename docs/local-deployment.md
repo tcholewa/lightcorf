@@ -1,7 +1,26 @@
 <!-- Modified for the Lightcorf fork (2026); original licence retained. See docs/fork-license-audit.md. -->
 # Local macOS installations
 
-> **Last updated:** 2026-12-05
+> **Last updated:** 2026-12-31
+
+## SYNC.9 — source update (2026-12-31)
+
+Upstream release `v0.24.0` (`f75ce2127`, 4,995 commits after `cf15fb888`) is integrated on
+`lightcorf`. The recovery branch is `backup/lightcorf-before-update-20261231` at `0cb7ad1f1`.
+Prior history is retained.
+
+The merge preserves Core Image / Native RAW processor switching, metadata and import Reset
+baselines, backend cache isolation, the fork's exact-reference compressed ORF decoder (23 sensor
+references), ORI discovery, Tri-X preset, advanced CPU/GPU analog grain, fresh macOS RAW
+sharpening 15, and source-only Lightcorf branding/update guidance. The combined catalog format is
+31 (upstream 30 with Infrared camera look, previous fork 16); the render cache version is 103.
+Verification passed `cargo check --workspace --all-targets`, `xtask` parity / layers / assets /
+roots, `lightcraft-raw-worker` build, and tests for `lightcraft-catalog` (585 passed),
+`lightcraft-develop`, `lightcraft-pipeline`, `lightcraft-raw-coreimage`, `lightcraft-raw`
+(`orf_corpus` exact 23-sensor check), `lightcraft-engine` (`coreimage`, `raw_processing` real
+restart round-trip, `orf_withdrawal`, `presets_tri_x_tests`, `tests::recheck`, `smart::tests`,
+`processor_cache_tests`), `lightcraft-gpu` (grain equivalence), `lightcraft-ui-egui` (Core Image,
+updates UI, i18n), and `lightcraft` (186 passed).
 
 ## INSTALL.5 — current Lightcorf installation (2026-12-05)
 

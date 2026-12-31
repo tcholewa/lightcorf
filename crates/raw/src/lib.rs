@@ -52,13 +52,14 @@ pub mod spectral;
 pub mod vendor;
 mod wb_estimate;
 
+pub use convert::{dng_lacks_analog_balance, is_supported_downsized_sony_arw};
 pub use craft_raw::{
     BlackLevel, Cfa, MAX_SAMPLES, PREVIEW_PREFIX, PreviewColorSpace, PreviewRange, RawData, RawError, RawFormat, Rect, Result, SemanticMask,
     bounded_preview, embedded_preview, embedded_preview_color_space, embedded_preview_covering, embedded_preview_dynamic_range_optimized,
     embedded_preview_from_range, ljpeg, probe, semantic_masks, stretched_height,
 };
 pub use demosaic::{Method, demosaic};
-pub use dngwrite::{DngCompression, DngWriteOptions, write_dng, write_rendered_dng};
+pub use dngwrite::{DngCompression, DngWriteOptions, write_dng, write_dng_with_size, write_rendered_dng};
 pub use hotpixel::HOT_PIXEL_MAX_SHARE;
 pub use lens_metadata::LensMetadata;
 pub use lightcraft_color::Mat3;
@@ -66,6 +67,10 @@ pub use lightcraft_geom::Orientation;
 pub use lightcraft_meta::Metadata;
 pub use lightcraft_raster::Rgb32f;
 pub use opcodes::{Opcode, OpcodeLists};
+
+/// Compatibility identity for ORF support checks and cached sensor pixels. Change this when
+/// ORF support or its pixel interpretation changes, including within the same app version.
+pub const ORF_DECODER_VERSION: &str = "orf-shared-sensor-v1";
 
 use lightcraft_color::Xy;
 use serde::{Deserialize, Serialize};
@@ -192,6 +197,8 @@ pub struct ColorData {
     pub forward_matrix: [Option<Mat3>; 2],
     /// `CameraCalibration1/2`.
     pub camera_calibration: [Option<Mat3>; 2],
+    /// `AnalogBalance`: gains already applied to the samples, including the baked-in, green-normalised white balance
+    /// of downsized lossless Sony ILCE-7M4, ILCE-7RM5 and ILCE-7CM2 ARWs. Those files have unit `wb_multipliers`.
     pub analog_balance: Option<[f64; 3]>,
     pub as_shot_neutral: Option<[f64; 3]>,
     pub as_shot_white_xy: Option<Xy>,
@@ -213,6 +220,10 @@ pub struct ColorData {
     /// matrices a Kelvin scale ([`kelvin_presets`]). Not a DNG tag: nothing else reads it.
     #[serde(default)]
     pub kelvin_presets: Option<kelvin_presets::KelvinPresets>,
+    /// Optional recorded as-shot multipliers for already balanced samples in the application data model. The RAW
+    /// converter represents supported Sony downsized lossless ARWs using [`Self::analog_balance`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub balanced_with: Option<[f32; 3]>,
 }
 
 /// A decoded raw image.
